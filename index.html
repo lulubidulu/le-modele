@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le bureau du Modèle</title>
+<meta name="claude:search" content="Prototype 3D d'un bureau sombre et brumeux pour un serious game : un vieil ordinateur vert translucide, un grimoire ouvert dont les pages se tournent au doigt, et dont on décolle mots, nombres et morceaux d'image (découpés aux ciseaux, en rectangle ou en forme libre) pour les déposer dans des zones ou un inventaire, une calculatrice à rouleau imprimant ses calculs (ticket à détacher, découper, garder ou jeter en boule dans une corbeille), à grosses touches dont certaines manquent et se déplacent au doigt, un ordinateur jouable (portail d'actus, missions, paramètres), et une lampe plate en 2D à la perspective impossible. Une régie à curseurs règle brouillard, lumières, arrondi, pixelisation, couleurs et placement, avec export JSON. Ambiance liminale d'horreur douce.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/bureau.css">
+</head><body>
+
+<canvas id="scene" aria-label="Scène 3D du bureau"></canvas>
+<div class="ov" id="vig"></div><div class="ov" id="grain"></div>
+<div class="hud" id="titre">Le bureau — prototype</div>
+<div class="hud" id="toast"></div>
+<div class="hud" id="aide">Glisse pour regarder · touche un objet pour t'en approcher · appuie sur les touches · fais glisser une touche dans un trou</div>
+<div id="rot" hidden><span id="rotNom"></span><button id="rotG" aria-label="Tourner à gauche">↺</button><b id="rotVal">0°</b><button id="rotD" aria-label="Tourner à droite">↻</button><button id="rotZero">0°</button></div>
+<div id="boutons"><button id="bRecentrer">Recentrer</button><button id="bRegie">Régie</button></div>
+
+<div id="ticketHud" hidden><button id="tCis" class="bCis">✂ Ciseaux</button><button data-coupe="rect" hidden>Rectangle</button><button data-coupe="libre" hidden>Forme libre</button><button id="tGarder">Garder</button><button id="tJeter">Jeter</button><button id="tFermer" aria-label="Reposer le ticket">✕</button></div>
+<div id="livreHud" hidden><button id="lPrec" aria-label="Page précédente">◀</button><span id="livrePages"></span><button id="lSuiv" aria-label="Page suivante">▶</button><button data-cadre="g">Gauche</button><button data-cadre="double">Double</button><button data-cadre="d">Droite</button><button id="lCis" class="bCis">✂ Ciseaux</button><button data-coupe="rect" hidden>Rectangle</button><button data-coupe="libre" hidden>Forme libre</button><button id="lAtelier">Atelier</button><button id="lFermer" aria-label="Fermer le grimoire">✕</button></div>
+
+<div id="inv" hidden><b>Inventaire</b><div id="invL"></div></div>
+<div id="pvPop" hidden><label for="popI" id="popL"></label><input id="popI" inputmode="decimal" autocomplete="off"><div class="presets"><button id="popOk">OK</button><button id="popX">Annuler</button></div></div>
+<div class="hud" id="aideLivre" hidden>Glisse le coin d'une page pour la tourner · glisse un mot pour le décoller · touche plusieurs mots puis glisse le groupe · trace un cadre pour découper · touche une page vide pour zoomer · pince pour rapprocher</div>
+
+<aside id="atelier" aria-label="Atelier du grimoire"><header><h2>Atelier du grimoire</h2><button id="aFermer">Fermer</button></header><nav id="ongA"></nav><div id="contA"></div></aside>
+<aside id="regie" aria-label="Régie">
+<header><h2>Régie du bureau</h2><button id="bFermer">Fermer</button></header>
+<nav id="onglets"></nav>
+<div id="contenu"></div>
+</aside>
+
+<div id="ordi" hidden aria-label="Ordinateur">
+ <div class="crt"><div class="ecran">
+  <canvas id="fond" width="320" height="200"></canvas>
+  <div id="icones">
+   <button class="ic" data-app="news"><span class="orbe" style="--c:#ff7a00"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="15" height="16" rx="2"/><path d="M18 8h3v10a2 2 0 0 1-2 2M6 8h9M6 12h9M6 16h6"/></svg></span>News</button>
+   <button class="ic" data-app="perso"><span class="orbe" style="--c:#2459a8"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>Perso</button>
+   <button class="ic" data-app="work"><span class="orbe" style="--c:#2fae6a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/></svg></span>Work<span class="pastille" id="pastille" hidden></span></button>
+   <button class="ic" data-app="fdb"><span class="orbe" style="--c:#2d5bd3"><svg viewBox="0 0 24 24"><text x="12" y="16.5" text-anchor="middle" font-family="Georgia,serif" font-weight="800" font-size="10" fill="#fff">FdB</text></svg></span>FdB<span class="pastille" id="pastilleF" hidden></span></button>
+  </div>
+  <div id="fen" hidden><div class="tb"><b id="ft"></b><button id="fx" aria-label="Fermer la fenêtre">×</button></div><div id="fc"></div></div>
+  <div id="barre"><button id="eteindre">Retour au bureau</button><span id="heure"></span></div>
+ </div></div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script src="data/fdb.js"></script>
+<script type="module" src="js/bureau.js"></script>
+</body></html>
