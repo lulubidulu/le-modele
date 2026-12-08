@@ -208,11 +208,12 @@ function poseTouche(lab,st){const m=faitTouche(lab);
 
 /* ---------- réglages en direct ---------- */
 let yaw=0,pitch=-.5,cibleY=null,cibleP=null,cibleFov=null,fixe=0,besoinBuild=false;
-function applique(){const A=CFG.amb;
+function applique(){try{if(applique.p!==CFG.amb.pixLivre&&Object.keys(TEXF).length){applique.p=CFG.amb.pixLivre;for(const id in TEXF)drawFace(id);}}catch(e){}
+const A=CFG.amb;
  fog.color.set(A.fogCol);scene.background=fog.color;
  hemi.intensity=A.ambiant;neon.color.set(CFG.col.neonCol);couloirL.color.set(CFG.col.neonCol);lampeL.color.set(CFG.col.chaud);
  R.toneMappingExposure=A.expo*JOUEUR.lum;
- const dpr=Math.min(devicePixelRatio||1,2);const insp=typeof modeLivre!=='undefined'&&(modeLivre||modeTicket);R.setPixelRatio(insp?(A.pixLivre<=1?dpr:1/A.pixLivre):JOUEUR.pix==='net'?dpr:JOUEUR.pix==='gros'?1/4:A.pix<=1?dpr:1/A.pix);taille();
+ const dpr=Math.min(devicePixelRatio||1,2);const insp=typeof modeLivre!=='undefined'&&(modeLivre||modeTicket);R.setPixelRatio(insp?dpr:JOUEUR.pix==='net'?dpr:JOUEUR.pix==='gros'?1/4:A.pix<=1?dpr:1/A.pix);taille();
  $('#grain').style.opacity=JOUEUR.grain?A.grain:0;$('#vig').style.opacity=JOUEUR.grain?A.vignette:.25;
  cam.position.set(0,CFG.cam.yeux,CFG.cam.recul);
  const lp=objets.lampe;if(lp){lp.updateMatrixWorld(true);lampeL.position.copy(lp.localToWorld(new THREE.Vector3(0,CFG.lampe.h*.48,.05)));}
@@ -324,7 +325,7 @@ function boucle(){const dt=Math.min(horloge.getDelta(),.05),A=CFG.amb;
 const OBJ=[['mac','Ordinateur'],['grim','Grimoire'],['calc','Calculatrice'],['lampe','Lampe 2D'],['ciseaux','Ciseaux']];
 const NOMC={mur:'Murs',sol:'Sol',plafond:'Plafond',bureau:'Bureau',mac:'Ordinateur (vert)',coque:'Coque claire',grimoire:'Couverture du grimoire',dore:'Dorures',papier:'Pages',calc:'Calculatrice',touche:'Touches',chaud:'Lumière de la lampe',neonCol:'Néon'};
 const ONG={
- Ambiance:()=>`<h3 style="margin-top:4px">Mode examen (dev)</h3>`+ctl(['amb.pixLivre','Netteté du livre et du ticket en examen (1 = net, 6 = gros pixels)',1,6,.25])+`<p class="note">Réglage de développement : il s\u2019applique en direct, ouvre la Régie pendant l\u2019examen pour voir l\u2019effet.</p><h3>Scène</h3><div class="presets"><button data-preset="jour">Jour anguleux</button><button data-preset="nuit">Nuit ronde</button></div>`+[['amb.fog','Brouillard',0,.6,.01],['amb.fogCol','Couleur du brouillard','c'],['amb.ambiant',"Lumière d'ambiance",0,1.5,.01],['amb.neon','Néon du plafond',0,3,.05],['amb.flicker','Grésillement du néon',0,1,.01],['amb.pix','Taille des pixels (1 = net)',1,6,.5],['amb.grain','Grain',0,1,.01],['amb.vignette','Vignettage',0,1,.01],['amb.expo','Exposition',.4,2,.01]].map(ctl).join(''),
+ Ambiance:()=>`<h3 style="margin-top:4px">Mode examen (dev)</h3>`+ctl(['amb.pixLivre','Pixels du livre et du ticket (1 = net, 6 = gros pixels)',1,6,.25])+`<p class="note">Réglage de développement : il s\u2019applique en direct, ouvre la Régie pendant l\u2019examen pour voir l\u2019effet.</p><h3>Scène</h3><div class="presets"><button data-preset="jour">Jour anguleux</button><button data-preset="nuit">Nuit ronde</button></div>`+[['amb.fog','Brouillard',0,.6,.01],['amb.fogCol','Couleur du brouillard','c'],['amb.ambiant',"Lumière d'ambiance",0,1.5,.01],['amb.neon','Néon du plafond',0,3,.05],['amb.flicker','Grésillement du néon',0,1,.01],['amb.pix','Taille des pixels (1 = net)',1,6,.5],['amb.grain','Grain',0,1,.01],['amb.vignette','Vignettage',0,1,.01],['amb.expo','Exposition',.4,2,.01]].map(ctl).join(''),
  Formes:()=>[['forme.arrondi','Arrondi (0 = anguleux)',0,1,.01],['forme.facettes','Ombrage facetté','b']].map(ctl).join('')+'<h3>Couleurs</h3>'+Object.keys(NOMC).map(k=>ctl(['col.'+k,NOMC[k],'c'])).join(''),
  Objets:()=>`<p class="note">Régie ouverte : glisse un objet pour le déplacer ; pour le tourner, utilise les flèches en bas, deux doigts qui pivotent, ou la molette.</p><h3>Table</h3>`+[['table.l','Largeur',1.4,3.2,.05],['table.p','Profondeur',.7,1.4,.05]].map(ctl).join('')+OBJ.map(([k,n])=>`<h3>${n}</h3>`+[['x','Gauche ↔ droite',-.8,.8,.01],['z','Fond ↔ devant',-.4,.4,.01],['r','Rotation',-3.14,3.14,.01],['s','Taille',.4,2.2,.01]].map(([p,l,a,b,st])=>ctl(['obj.'+k+'.'+p,l,a,b,st])).join('')).join(''),
  Calculatrice:()=>ctl(['obj.calc.s','Grosseur',.8,2.2,.01])+`<h3>Touches (touche pour changer)</h3><p class="note">Blanc : posée · pointillés : manquante (add-on à gagner) · jaune : posée sur le bureau, à trouver.</p><div class="grille">${KEYS.map(k=>`<button class="st-${CFG.calc[k]}" data-key="${k}">${k}<small>${{p:'posée',m:'manquante',b:'bureau'}[CFG.calc[k]]}</small></button>`).join('')}</div><p class="note">Changer une touche ici relance la partie.</p>`,
@@ -622,6 +623,12 @@ function drawFace(id){const t=TEXF[id];if(!t)return;const x=t.userData.c.getCont
  if(coupeVue&&coupeVue.face===id){x.save();x.strokeStyle='#7ee35a';x.fillStyle='rgba(126,227,90,.2)';x.lineWidth=3;x.setLineDash([8,5]);x.shadowColor='#7ee35a';x.shadowBlur=10;
   if(coupeVue.mode==='libre'){x.beginPath();coupeVue.pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill();x.stroke();}else{const r=rectC(coupeVue);x.fillRect(...r);x.strokeRect(...r);}x.restore();}
  if(auteur()&&id===faceSel){x.save();x.strokeStyle='rgba(232,184,74,.9)';x.lineWidth=4;x.strokeRect(2,2,PW-4,PH-4);x.restore();}
+ pixeliseTex(t);}
+/* pixels de l'objet : la page est recopiée dans une petite image, affichée sans lissage (1 = net) */
+function pixeliseTex(t){const p=CFG.amb.pixLivre||1,c=t.userData.c;
+ if(p<=1){if(t.image!==c){t.dispose();t.image=c;}t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;}
+ else{const w=Math.max(8,Math.round(PW/(p*1.5))),h=Math.round(w*PH/PW);let lo=t.userData.lo;if(!lo||lo.width!==w){lo=document.createElement('canvas');lo.width=w;lo.height=h;t.userData.lo=lo;}
+  const x=lo.getContext('2d');x.imageSmoothingEnabled=true;x.clearRect(0,0,w,h);x.drawImage(c,0,0,w,h);if(t.image!==lo){t.dispose();t.image=lo;}t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;}
  t.needsUpdate=true;}
 function peintEl(x,el,encre,cx,cy){x.save();x.translate(cx,cy);x.rotate(el.rot||0);if(el.sx)x.scale(el.sx,el.sy||1);const fs=(el.fs||.06)*PW,B={hw:0,hh:0};x.fillStyle=x.strokeStyle=el.c||encre;x.textAlign='center';x.textBaseline='middle';
  if(el.k==='txt'){x.font=`italic ${fs}px "IM Fell English",Georgia,serif`;const sp=x.measureText(' ').width,lg=[];let cur=[],cw=0;
