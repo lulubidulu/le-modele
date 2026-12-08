@@ -697,14 +697,21 @@ function geoFeuillet(){const g=new THREE.BufferGeometry(),n=(SEG+1)*(ROWS+1),uv=
  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);return g;}
 /* La page est une courbe : on intègre son angle le long de la largeur.
    φ(s) = θ − b·(s/W)·(1 + diag·hauteur) ; x += cos φ ds ; y += sin φ ds */
-function deforme(g,th,b,y0){const L=CFG.livre,W=L.W,H=L.H,p=g.attributes.position,ds=W/SEG;
- for(let j=0;j<=ROWS;j++){const z=-H/2+j*H/ROWS,bj=b*(1+L.diag*(-z/H)*2);let x=0,y=0;
-  for(let i=0;i<=SEG;i++){p.setXYZ(j*(SEG+1)+i,x,y0+y,z);const ph=th-bj*((i+.5)/SEG);x+=Math.cos(ph)*ds;y+=Math.sin(ph)*ds;}}
+/* Contact : la page ne passe jamais sous ce qui la porte. Sol = dessus de la pile de feuillets de chaque côté,
+   puis la table au-delà des couvertures. Un segment qui descendrait trop se couche sur le sol en gardant sa longueur ds :
+   dy = sol − y, puis dx = ±√(ds² − dy²) — la page se drape au lieu de s'enfoncer. */
+function deforme(g,th,b,y0,flR=.0125,flL=.0125){const L=CFG.livre,W=L.W,H=L.H,p=g.attributes.position,ds=W/SEG,bord=W+.012;
+ const sol=x=>Math.abs(x)>bord?.002:(x>=0?flR:flL);
+ for(let j=0;j<=ROWS;j++){const z=-H/2+j*H/ROWS,bj=b*(1+L.diag*(-z/H)*2);let x=0,y=y0;
+  for(let i=0;i<=SEG;i++){p.setXYZ(j*(SEG+1)+i,x,y,z);const ph=th-bj*((i+.5)/SEG);let dx=Math.cos(ph)*ds,dy=Math.sin(ph)*ds;
+   const fl=sol(x+dx);if(y+dy<fl){dy=Math.max(fl-y,-ds);const s=Math.abs(dx)>1e-6?Math.sign(dx):(x>=0?1:-1);dx=s*Math.sqrt(Math.max(0,ds*ds-dy*dy));}
+   x+=dx;y+=dy;}}
  p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();}
 /* t = 0 : feuillet à droite ; t = 1 : à gauche. Angle θ en cosinus adouci, courbure en sinus (maximale à mi-course). */
 function pose(i,t){const L=CFG.livre,g0=L.bombe,e=(1-Math.cos(Math.PI*t))/2,n=L.n;
  const th=g0+(Math.PI-2*g0)*e,b=2*g0*(1-2*e)+L.curl*Math.sin(Math.PI*t),yR=.012+(n-1-i)*L.ep,yL=.012+i*L.ep;
- deforme(feuillets[i].geometry,th,b,yR+(yL-yR)*e+.02*Math.sin(Math.PI*t));}
+ const k=livreK,flR=.0125+Math.max(0,n-Math.max(i+1,k))*L.ep,flL=.0125+Math.min(i,k)*L.ep;
+ deforme(feuillets[i].geometry,th,b,yR+(yL-yR)*e+.02*Math.sin(Math.PI*t),flR,flL);}
 function poseTout(){feuillets.forEach((_,i)=>pose(i,i<livreK?1:0));majPages();}
 function construisLivre(gr){const L=CFG.livre,C=CFG.col,W=L.W,H=L.H;livreK=Math.min(livreK,L.n);feuillets=[];pagesMesh=[];anim=null;
  const mG=mat(C.grimoire,{roughness:.6}),mD=mat(C.dore,{metalness:.6,roughness:.35});
