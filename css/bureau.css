@@ -208,3 +208,13 @@ textarea{width:100%;min-height:200px;background:#120f0d;color:var(--ink);border:
 .par select{font:16px Inter;padding:6px;border-radius:6px}
 .par input[type=range]{accent-color:#1e6fd9}
 .perso .danger{background:linear-gradient(#ffb3a8,#d8382c);color:#fff;margin-top:14px}
+/* régie : onglet Altérations */
+.alt-o{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}
+.alt-o summary{cursor:pointer;font:600 14px Inter;padding:6px 0;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.alt-o summary small{font:20px VT323,monospace;color:var(--warm);white-space:nowrap}
+.alt-lien{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin:8px 0;padding-top:8px;border-top:1px dashed var(--line)}
+.alt-lien input{grid-column:1/-1;grid-row:2;font:18px VT323,monospace;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#120f0d;color:var(--ink);min-width:0}
+.alt-lien input.err{border-color:#a83a2e;color:#ff9a8a}
+.alt-lien select,.alt-o select{font:14px Inter;padding:6px;border-radius:8px;border:1px solid var(--line);background:#120f0d;color:var(--ink);min-width:0}
+.alt-lien button{grid-column:3;grid-row:1;padding:0 10px;font:18px Inter;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+#altTxt{width:100%;height:160px;font:12px monospace;background:#120f0d;color:var(--ink);border:1px solid var(--line);border-radius:8px}

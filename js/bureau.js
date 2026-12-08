@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {creeAlterations} from './alteration.js';
 const $=s=>document.querySelector(s);
 const KEYS=['C','←','÷','×','7','8','9','−','4','5','6','+','1','2','3','=','0','.','(',')'];
 const DEF={
@@ -36,6 +37,8 @@ R.toneMapping=THREE.ACESFilmicToneMapping;R.outputColorSpace=THREE.SRGBColorSpac
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(62,1,.02,40);cam.rotation.order='YXZ';
 const fog=new THREE.FogExp2('#1a1614',.16);scene.fog=fog;
+const ALT=creeAlterations(THREE,R,scene,cam,window.ALT_DATA);window.ALT=ALT; // altérations : datamosh, fonte, symboles (js/alteration.js)
+const tag=(o,n)=>(o.userData.alt=n,o);
 const hemi=new THREE.HemisphereLight('#d8d2b8','#1a1412',.35);scene.add(hemi);
 const neon=new THREE.PointLight('#d8d2b8',1.3,7,1.4);neon.position.set(0,2.45,-.1);scene.add(neon);
 const ecranL=new THREE.PointLight('#8fd3ff',.7,2.2,1.6);scene.add(ecranL);
@@ -147,21 +150,21 @@ function build(){
  vider(monde);scene.remove(monde);monde=new THREE.Group();scene.add(monde);objets={};touches=[];trous=[];
  const C=CFG.col,W=5,zf=-2.6,zb=2.2,H=2.6;
  const mMur=mat(C.mur,{map:motif([6,2],papierPeint),roughness:.95});
- const sol=mesh(new THREE.PlaneGeometry(W,zb-zf),mat(C.sol,{map:motif([10,10],moquette)}),0,0,(zf+zb)/2);sol.rotation.x=-Math.PI/2;monde.add(sol);
- const pl=mesh(new THREE.PlaneGeometry(W,zb-zf),mat(C.plafond,{map:motif([8,8],dalles)}),0,H,(zf+zb)/2);pl.rotation.x=Math.PI/2;monde.add(pl);
- const mur=(w,h,x,y,z,ry)=>{const m=mesh(new THREE.PlaneGeometry(w,h),mMur,x,y,z);m.rotation.y=ry;monde.add(m);};
+ const sol=tag(mesh(new THREE.PlaneGeometry(W,zb-zf),mat(C.sol,{map:motif([10,10],moquette)}),0,0,(zf+zb)/2),'sol');sol.rotation.x=-Math.PI/2;monde.add(sol);
+ const pl=tag(mesh(new THREE.PlaneGeometry(W,zb-zf),mat(C.plafond,{map:motif([8,8],dalles)}),0,H,(zf+zb)/2),'plafond');pl.rotation.x=Math.PI/2;monde.add(pl);
+ const mur=(w,h,x,y,z,ry)=>{const m=tag(mesh(new THREE.PlaneGeometry(w,h),mMur,x,y,z),'murs');m.rotation.y=ry;monde.add(m);};
  mur(W,H,0,H/2,zf,0);mur(zb-zf,H,-W/2,H/2,(zf+zb)/2,Math.PI/2);mur(zb-zf,H,W/2,H/2,(zf+zb)/2,-Math.PI/2);
  const lp=(W-1)/2;mur(lp,H,-(lp/2+.5),H/2,zb,Math.PI);mur(lp,H,lp/2+.5,H/2,zb,Math.PI);mur(1,H-2.1,0,2.1+(H-2.1)/2,zb,Math.PI);
- monde.add(mesh(new THREE.BoxGeometry(1,2.1,7),mat(C.mur,{side:THREE.BackSide,map:motif([1,6],papierPeint)}),0,1.05,zb+3.5));
- monde.add(mesh(rbox(1.2,.03,.4,Ro(.01)),new THREE.MeshBasicMaterial({color:C.neonCol}),0,H-.02,-.1));
- const fen=mesh(new THREE.PlaneGeometry(1.3,.9),new THREE.MeshBasicMaterial({map:ville}),-W/2+.01,1.5,-.6);fen.rotation.y=Math.PI/2;monde.add(fen);
+ monde.add(tag(mesh(new THREE.BoxGeometry(1,2.1,7),mat(C.mur,{side:THREE.BackSide,map:motif([1,6],papierPeint)}),0,1.05,zb+3.5),'couloir'));
+ monde.add(tag(mesh(rbox(1.2,.03,.4,Ro(.01)),new THREE.MeshBasicMaterial({color:C.neonCol}),0,H-.02,-.1),'neon'));
+ const fen=mesh(new THREE.PlaneGeometry(1.3,.9),new THREE.MeshBasicMaterial({map:ville}),-W/2+.01,1.5,-.6);fen.rotation.y=Math.PI/2;monde.add(tag(fen,'fenetre'));
  const mB=mat(C.bureau,{roughness:.7});
- [[0,1.95,1.36,.06],[0,1.05,1.36,.06],[0,1.5,.06,.96]].forEach(([dz,y,w,h])=>{const f=mesh(new THREE.BoxGeometry(.06,h,w),mB,-W/2+.03,y,-.6+dz);monde.add(f);});
+ [[0,1.95,1.36,.06],[0,1.05,1.36,.06],[0,1.5,.06,.96]].forEach(([dz,y,w,h])=>{const f=tag(mesh(new THREE.BoxGeometry(.06,h,w),mB,-W/2+.03,y,-.6+dz),'fenetre');monde.add(f);});
  // bureau
  const T=CFG.table,lx=T.l/2-.05,lz=T.p/2-.05;
- monde.add(mesh(rbox(T.l,.05,T.p,Ro(.025)),mB,0,TOP-.025,0));
- [[-lx,-lz],[lx,-lz],[-lx,lz],[lx,lz]].forEach(([x,z])=>monde.add(mesh(rbox(.06,TOP-.05,.06,Ro(.03)),mB,x,(TOP-.05)/2,z)));
- monde.add(mesh(new THREE.BoxGeometry(T.l-.1,.45,.03),mB,0,TOP-.28,-lz));
+ monde.add(tag(mesh(rbox(T.l,.05,T.p,Ro(.025)),mB,0,TOP-.025,0),'table'));
+ [[-lx,-lz],[lx,-lz],[-lx,lz],[lx,lz]].forEach(([x,z])=>monde.add(tag(mesh(rbox(.06,TOP-.05,.06,Ro(.03)),mB,x,(TOP-.05)/2,z),'table')));
+ monde.add(tag(mesh(new THREE.BoxGeometry(T.l-.1,.45,.03),mB,0,TOP-.28,-lz),'table'));
  // ordinateur : modèle Blender (models/ordinateur.gltf.json, source models/ordinateur.py) ; anciennes boîtes en secours
  const mac=new THREE.Group(),mT=mat(C.mac,{transparent:true,opacity:.72,roughness:.18,depthWrite:false,emissive:C.mac,emissiveIntensity:.15}),mC=mat(C.coque,{roughness:.5});
  if(modeleOrdi){
@@ -198,8 +201,8 @@ function build(){
  lampeS=new THREE.Sprite(new THREE.SpriteMaterial({map:lampeT,transparent:true,alphaTest:.04}));lampeS.center.set(.5,0);
  const lg=new THREE.Group();lg.add(lampeS);objets.lampe=lg;dessineLampe(0);
  objets.ciseaux=construisCiseaux();
- panierG=construisPanier();panierG.position.set(PANIER.x,0,PANIER.z);monde.add(panierG);
- JEU.poubelle.forEach(d=>{const b=bouleDePapier(d.s);b.position.set(PANIER.x+d.x,d.y,PANIER.z+d.z);b.rotation.set(d.s%3,d.s%5,0);monde.add(b);});
+ panierG=tag(construisPanier(),'panier');panierG.position.set(PANIER.x,0,PANIER.z);monde.add(panierG);
+ JEU.poubelle.forEach(d=>{const b=tag(bouleDePapier(d.s),'panier');b.position.set(PANIER.x+d.x,d.y,PANIER.z+d.z);b.rotation.set(d.s%3,d.s%5,0);monde.add(b);});
  for(const n in objets){const o=objets[n],c=CFG.obj[n];o.position.set(c.x,TOP,c.z);o.rotation.y=c.r;o.scale.setScalar(c.s);o.traverse(m=>m.userData.obj=n);monde.add(o);}
  lampeS.scale.set(CFG.lampe.l,CFG.lampe.h,1);
  // touches
@@ -212,7 +215,7 @@ function faitTouche(lab){const side=mat(new THREE.Color(CFG.col.touche).multiply
  const m=new THREE.Mesh(rbox(KS,.022,KS,Ro(.012)),[side,side,top,side,side,side]);m.userData={key:lab,press:0};touches.push(m);return m;}
 function poseTouche(lab,st){const m=faitTouche(lab);
  if(st.slot>=0){m.position.copy(trous[st.slot]);calcG.add(m);}
- else{const s=CFG.obj.calc.s;m.scale.setScalar(s);m.position.set(st.x,TOP+.011*s,st.z);m.rotation.y=CFG.obj.calc.r;monde.add(m);}
+ else{const s=CFG.obj.calc.s;tag(m,'touches');m.scale.setScalar(s);m.position.set(st.x,TOP+.011*s,st.z);m.rotation.y=CFG.obj.calc.r;monde.add(m);}
  m.userData.baseY=m.position.y;}
 
 /* ---------- réglages en direct ---------- */
@@ -327,7 +330,7 @@ function boucle(){const dt=Math.min(horloge.getDelta(),.05),A=CFG.amb;
  const coupe=Math.random()<A.flicker*.05;neon.intensity=A.neon*(coupe?.15:1-A.flicker*.1*Math.random());couloirL.intensity=Math.random()<A.flicker*.08?0:.5;
  tEcran+=dt;if(tEcran>.07){tEcran=0;if(ordiOuvert){drawFond(fx,fondC.width,fondC.height,performance.now()/1000,JOUEUR.fond);}else dessineEcran();}
  for(const t of touches)if(t.userData.press>0){t.userData.press=Math.max(0,t.userData.press-dt*6);t.position.y=t.userData.baseY-t.userData.press*.009;}
- R.render(scene,cam);requestAnimationFrame(boucle);}
+ ALT.rendu(dt);requestAnimationFrame(boucle);}
 
 /* ---------- régie ---------- */
 const OBJ=[['mac','Ordinateur'],['grim','Grimoire'],['calc','Calculatrice'],['lampe','Lampe 2D'],['ciseaux','Ciseaux']];
@@ -340,6 +343,7 @@ const ONG={
  Lampe:()=>[['lampe.h','Hauteur',.2,1.2,.01],['lampe.l','Largeur',.1,.8,.01],['lampe.inverse','Perspective inversée',0,1,.01],['lampe.lum','Lumière',0,3,.05],['lampe.derive','Dérive quand on la fixe',0,1,.01]].map(ctl).join('')+`<p class="note">Fixe la lampe une dizaine de secondes pour voir la dérive.</p>`,
  Caméra:()=>[['cam.fov','Champ de vision',30,90,1],['cam.yeux','Hauteur des yeux',.9,1.6,.01],['cam.recul','Recul de la chaise',.2,1.2,.01],['cam.yawMax','Rotation gauche/droite max (°)',30,180,1],['cam.pitchMax','Regard haut/bas max (°)',20,85,1]].map(ctl).join(''),
  FdB:()=>`<p class="note">Points d’avancement actuels : <b>${fdbPts()}</b> (2 par mission faite, 1 par conversation finie, 1 toutes les 2 photos regardées). Collègue 1 : ${FDB_C[1].a}→${FDB_C[1].b} pts · Collègue 2 : ${FDB_C[2].a}→${FDB_C[2].b} · Collègue 3 : ${FDB_C[3].a}→${FDB_C[3].b}.</p>`+ctl(['fdb.bonus','Points ajoutés (test)',0,15,1])+`<div class="presets" style="margin-top:8px"><button id="bFdbRaz">Effacer la progression FdB</button></div>`,
+ 'Altérations':()=>ALT.regieHTML(),
  Export:()=>`<p class="note">Les réglages sont gardés dans ce navigateur. Copie-les pour me les envoyer ou les garder.</p><textarea id="json" spellcheck="false">${JSON.stringify(CFG,null,1).replace(/</g,'&lt;')}</textarea><div class="presets" style="margin-top:8px"><button id="bCopier">Copier</button><button id="bImporter">Importer le texte</button></div><h3>Remise à zéro</h3><div class="presets"><button id="bPartie">Relancer la partie</button><button id="bDefaut">Réglages d'origine</button></div><p class="note" id="msg"></p>`
 };
 let onglet='Ambiance';
@@ -362,6 +366,8 @@ $('#contenu').addEventListener('click',e=>{const t=e.target.closest('button');if
  if(t.id==='bFdbRaz'){delete JEU.fdb;sauveJeu();rendRegie();$('#msg')&&($('#msg').textContent='FdB remis à zéro.');}
  if(t.id==='bPartie'){JEU=jeuInitial();sauveJeu();expr='';lcd('0');build();$('#msg').textContent='Partie relancée.';}
  if(t.id==='bDefaut'){CFG=clone(DEF);JEU=jeuInitial();sauve();sauveJeu();build();rendRegie();}});
+ALT.brancheRegie($('#contenu'),rendRegie);
+ALT.lecteurs({regardLampe:()=>fixe,missions:()=>MISSIONS.filter(m=>JEU.m[m.id]).length,fdb:()=>fdbPts()});
 $('#bRegie').onclick=()=>{const r=$('#regie').classList.toggle('ouvert');$('#bRegie').classList.toggle('on',r);if(r)rendRegie();majRot();};
 $('#bFermer').onclick=()=>{$('#regie').classList.remove('ouvert');$('#bRegie').classList.remove('on');majRot();};
 
@@ -803,7 +809,7 @@ function construisPanier(){const g=new THREE.Group(),t=toile(128,128,(x,w,h)=>{x
 /* place dans la corbeille : angle d'or (137,5°) pour répartir les boules, une couche tous les 5 */
 function placePoubelle(i,seed){const a=i*2.39996+seed%7,r=.035+.055*((i*.618)%1);return {s:seed,x:Math.cos(a)*r,z:Math.sin(a)*r,y:Math.min(.3,.034+.028*Math.floor(i/5))};}
 function jeterTicket(){if(!ticketG)return;const seed=1+Math.floor(Math.random()*99991),a=ticketG.position.clone();a.y+=.04;const tk=retireTicket(true);
- const boule=bouleDePapier(seed);boule.position.copy(a);boule.scale.setScalar(.01);monde.add(boule);const d=placePoubelle(JEU.poubelle.length,seed),b=new THREE.Vector3(PANIER.x+d.x,d.y,PANIER.z+d.z);
+ const boule=tag(bouleDePapier(seed),'panier');boule.position.copy(a);boule.scale.setScalar(.01);monde.add(boule);const d=placePoubelle(JEU.poubelle.length,seed),b=new THREE.Vector3(PANIER.x+d.x,d.y,PANIER.z+d.z);
  lancers.push({boule,a,b,t0:performance.now(),tk,d});fermeTicket();froisse();setTimeout(froisse,160);
  const v=b.clone().sub(new THREE.Vector3(0,CFG.cam.yeux,CFG.cam.recul));cibleY=Math.atan2(-v.x,-v.z);cibleP=Math.atan2(v.y,Math.hypot(v.x,v.z));}
 /* froissage 0,4 s, puis vol en parabole : p(u) = A + (B − A)·u + 4h·u(1 − u) vers le haut */
