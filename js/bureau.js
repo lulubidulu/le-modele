@@ -384,7 +384,7 @@ $('#contenu').addEventListener('click',e=>{const t=e.target.closest('button');if
  if(t.id==='bDefaut'){CFG=clone(DEF);JEU=jeuInitial();sauve();sauveJeu();build();rendRegie();}});
 ALT.brancheRegie($('#contenu'),rendRegie);
 ALT.lecteurs({regardLampe:()=>fixe,missions:()=>missionsFaites(),fdb:()=>fdbPts()});
-$('#bRegie').onclick=()=>{const r=$('#regie').classList.toggle('ouvert');$('#bRegie').classList.toggle('on',r);if(r)rendRegie();majRot();};
+$('#bRegie').onclick=()=>{if(modeLivre){basculeAtelier();$('#bRegie').classList.toggle('on',atelierOuvert());return;}const r=$('#regie').classList.toggle('ouvert');$('#bRegie').classList.toggle('on',r);if(r)rendRegie();majRot();};
 $('#bFermer').onclick=()=>{$('#regie').classList.remove('ouvert');$('#bRegie').classList.remove('on');majRot();};
 
 
@@ -845,7 +845,7 @@ function construisLivre(gr){const L=CFG.livre,C=CFG.col,W=L.W,H=L.H;livreK=Math.
  poseTout();}
 function faceGauche(){return livreK>0?(livreK-1)+'v':'gL';}
 function faceDroite(){return livreK<nTot()?livreK+'r':'gR';}
-function majPages(){const n=nTot();$('#livrePages').textContent=`${livreK} / ${n}`;}
+function majPages(){} // plus de compteur : les folios sont imprimés sur les pages
 function froisse(){if(!JOUEUR.son)return;try{ac=ac||new AudioContext();const n=Math.floor(ac.sampleRate*.28),bf=ac.createBuffer(1,n,ac.sampleRate),d=bf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n)*(.6+.4*Math.sin(i/90));
  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.frequency.value=2200;f.Q.value=.7;g.gain.value=.22*JOUEUR.son;s.buffer=bf;s.connect(f).connect(g).connect(ac.destination);s.start();}catch(e){}}
 function suivant(){if(anim||livreK>=nTot())return;anim={i:livreK,t:0,to:1};froisse();}
@@ -940,25 +940,22 @@ $('#tGarder').onclick=garderTicket;$('#tJeter').onclick=jeterTicket;$('#tFermer'
 addEventListener('keydown',e=>{if(modeTicket&&e.key==='Escape')fermeTicket();});
 
 /* ---------- les ciseaux ---------- */
-let ciseauxOn=false,modeCoupe='rect';
+let ciseauxOn=false;
 function construisCiseaux(){const g=new THREE.Group(),mM=mat('#c9c4b6',{metalness:.85,roughness:.28}),mP=mat('#a83a2e',{roughness:.5}),L=[];
  [1,-1].forEach(sg=>{const b=new THREE.Group();b.add(mesh(rbox(.011,.004,.115,Ro(.004)),mM,0,.004,-.055));
   const an=new THREE.Mesh(new THREE.TorusGeometry(.017,.005,8,22),mP);an.rotation.x=Math.PI/2;an.position.set(sg*.017,.005,.036);b.add(an);
   b.add(mesh(rbox(.007,.005,.024,Ro(.003)),mP,sg*.006,.005,.012));b.position.y=sg>0?0:.004;L.push(b);g.add(b);});
  g.add(mesh(new THREE.CylinderGeometry(.004,.004,.013,10),mM,0,.007,0));g.userData.lames=L;return g;}
-function basculeCiseaux(){ciseauxOn=!ciseauxOn;coupeVue=null;document.querySelectorAll('.bCis').forEach(b=>b.classList.toggle('on',ciseauxOn));document.querySelectorAll('[data-coupe]').forEach(b=>{b.hidden=!ciseauxOn;b.classList.toggle('on',b.dataset.coupe===modeCoupe);});
+function basculeCiseaux(){ciseauxOn=!ciseauxOn;coupeVue=null;document.querySelectorAll('.bCis').forEach(b=>b.classList.toggle('on',ciseauxOn));
  clic(ciseauxOn?1900:500);toast(ciseauxOn?'Ciseaux en main':'Ciseaux reposés');}
 function ciseauxTick(t){const o=objets.ciseaux;if(!o)return;const L=o.userData.lames,ouv=ciseauxOn?(coupeVue?.22+Math.sin(t*14)*.18:.28):.04;
  L[0].rotation.y+=(ouv-L[0].rotation.y)*.2;L[1].rotation.y=-L[0].rotation.y;o.position.y+=((TOP+(ciseauxOn?.012:0))-o.position.y)*.15;}
 
 /* ---------- le grimoire en main ---------- */
-function ouvreLivre(){modeLivre=true;cadre='double';regarde('grim');majCadre();$('#livreHud').hidden=false;$('#inv').hidden=false;$('#aideLivre').hidden=false;$('#aideLivre').style.opacity='';clearTimeout(tAide);tAide=setTimeout(()=>$('#aideLivre').style.opacity=0,7000);$('#aide').hidden=true;$('#bRecentrer').hidden=true;$('#titre').hidden=true;rendInv();froisse();applique();}
-function fermeLivre(){if(ciseauxOn)basculeCiseaux();modeLivre=false;fermeAtelier();selMots=null;elSel=null;coupeVue=null;$('#livreHud').hidden=true;$('#inv').hidden=true;$('#aideLivre').hidden=true;$('#aide').hidden=false;$('#bRecentrer').hidden=false;$('#titre').hidden=false;recentre();applique();for(const id in TEXF)drawFace(id);}
-function majCadre(){document.querySelectorAll('#livreHud [data-cadre]').forEach(b=>b.classList.toggle('on',b.dataset.cadre===cadre));}
-$('#lPrec').onclick=precedent;$('#lSuiv').onclick=suivant;$('#lFermer').onclick=fermeLivre;$('#lCis').onclick=basculeCiseaux;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-coupe]');if(b){modeCoupe=b.dataset.coupe;document.querySelectorAll('[data-coupe]').forEach(x=>x.classList.toggle('on',x===b));}});
-$('#livreHud').addEventListener('click',e=>{const b=e.target.closest('[data-cadre]');if(b){cadre=b.dataset.cadre;zoomV=1;majCadre();}});
-$('#lAtelier').onclick=()=>{if(atelierOuvert())fermeAtelier();else{faceSel=cadre==='g'?faceGauche():faceDroite();elSel=null;$('#atelier').classList.add('ouvert');document.body.classList.add('atel');rendAtelier();for(const id in TEXF)drawFace(id);}};
+function ouvreLivre(){modeLivre=true;cadre='double';regarde('grim');majCadre();$('#bRegie').textContent='Atelier';$('#inv').hidden=false;$('#aideLivre').hidden=false;$('#aideLivre').style.opacity='';clearTimeout(tAide);tAide=setTimeout(()=>$('#aideLivre').style.opacity=0,7000);$('#aide').hidden=true;$('#bRecentrer').hidden=true;$('#titre').hidden=true;rendInv();froisse();applique();}
+function fermeLivre(){if(ciseauxOn)basculeCiseaux();modeLivre=false;fermeAtelier();selMots=null;elSel=null;coupeVue=null;finPresse();$('#bRegie').textContent='Régie';$('#inv').hidden=true;$('#aideLivre').hidden=true;$('#aide').hidden=false;$('#bRecentrer').hidden=false;$('#titre').hidden=false;recentre();applique();for(const id in TEXF)drawFace(id);}
+function majCadre(){}
+function basculeAtelier(){if(atelierOuvert())fermeAtelier();else{faceSel=cadre==='g'?faceGauche():faceDroite();elSel=null;$('#atelier').classList.add('ouvert');document.body.classList.add('atel');rendAtelier();for(const id in TEXF)drawFace(id);}}
 addEventListener('keydown',e=>{if(!modeLivre||ordiOuvert||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')suivant();if(e.key==='ArrowLeft')precedent();if(e.key==='Escape')fermeLivre();});
 function pageMove(g,e){const dx=(e.clientX-g.x)/(Math.min(innerWidth,900)*.45);
  if(!anim){if(dx<-.03&&livreK<nTot()){anim={i:livreK,t:0,to:1,drag:true,av:true};froisse();}else if(dx>.03&&livreK>0){anim={i:livreK-1,t:1,to:0,drag:true,av:false};froisse();}else return;}
@@ -974,20 +971,33 @@ function hitEl(id,px,py){const arr=elsVisibles(id);for(let k=arr.length-1;k>=0;k
  if(el.k==='vars'){const L=B.lignes.find(([n,y])=>Math.abs(ly-y)<B.fs*.75);return {el,face:id,arr,vr:L&&L[0]};}
  if(el.k==='txt'){const w=B.mots.find(([i,a,b,c,d])=>lx>=a-4&&lx<=b+4&&ly>=c&&ly<=d);return {el,face:id,arr,w:w?w[0]:null};}
  return {el,face:id,arr};}return null;}
+/* Découpe sans menu : doigt appuyé ~0,4 s (un anneau se remplit), puis on trace.
+   La forme se devine au tracé : si le chemin parcouru dépasse 2,2 fois la distance entre le départ et le doigt,
+   c'est une boucle → forme libre ; sinon c'est un trait → rectangle de diagonale départ–doigt. */
+const PRESSE=380;let tPresse=null;
+function montrePresse(x,y){const p=$('#presse');p.style.left=x+'px';p.style.top=y+'px';p.className='';void p.offsetWidth;p.className='charge';}
+function finPresse(){clearTimeout(tPresse);tPresse=null;const p=$('#presse');if(p.className==='charge')p.className='';}
+function debutCoupe(h){coupeVue={face:h.face,mode:'rect',pts:[[h.px,h.py]],lg:0,x0:h.px,y0:h.py,x1:h.px,y1:h.py};drawFace(h.face);}
 function livreDown(e){const h=hitPage(e),g={mode:'livre',x:e.clientX,y:e.clientY,bouge:false,h,r:null};
  const hc=objets.ciseaux&&ray.intersectObject(objets.ciseaux,true)[0];if(hc&&(!h||hc.distance<h.dist)){g.cis=true;g.h=null;return g;}if(!h)return g;
  g.r=hitEl(h.face,h.px,h.py);g.coin=!g.r&&h.u>.86&&h.face!=='tk';
  if(auteur()){faceSel=h.face;elSel=g.r?(g.r.zone||g.r.el):null;g.auteur=!!elSel;rendAtelier();for(const id in TEXF)drawFace(id);}
+ else{montrePresse(e.clientX,e.clientY);tPresse=setTimeout(()=>{tPresse=null;if(geste!==g||g.type)return;g.type='coupe';g.presse=true;debutCoupe(h);$('#presse').className='pret';clic(1900);setTimeout(()=>clic(2300),50);},PRESSE);}
  return g;}
 function livreMove(g,e){if(!g.bouge)return;
+ if(!g.presse)finPresse();
  if(!g.type){g.type=g.cis?'rien':g.auteur?'place':auteur()?'rien':(!g.h||g.coin||(!g.r&&!ciseauxOn))?(modeLivre?'tourne':'rien'):g.r?(g.r.el.k==='enclos'?'enclos':decolle(g,e)?'tenu':'rien'):'coupe';
-  if(g.type==='coupe')coupeVue=modeCoupe==='libre'?{face:g.h.face,mode:'libre',pts:[[g.h.px,g.h.py]]}:{face:g.h.face,mode:'rect',x0:g.h.px,y0:g.h.py,x1:g.h.px,y1:g.h.py};}
+  if(g.type==='coupe')debutCoupe(g.h);}
+ if(g.presse){const p=$('#presse');p.style.left=e.clientX+'px';p.style.top=e.clientY+'px';}
  if(g.type==='tourne')pageMove(g,e);
  else if(g.type==='enclos'){const h=hitPage(e),el=g.r.el;if(h&&h.face===g.r.face){const [lx]=local(el,h.px,h.py),a=Math.round(THREE.MathUtils.clamp(2*Math.abs(lx)/ENC_K,1,ENC_MAX));
   if(a!==el.a){el.a=a;clic(600+a*12);drawFace(g.r.face);clearTimeout(tJ);tJ=setTimeout(sauveJeu,300);}}}
  else if(g.type==='place'){const h=hitPage(e);if(h&&h.face===faceSel){elSel.x=+(h.px/PW).toFixed(3);elSel.y=+(h.py/PH).toFixed(3);drawFace(faceSel);}}
- else if(g.type==='coupe'){const h=hitPage(e);if(h&&h.face===coupeVue.face){if(coupeVue.mode==='libre'){const l=coupeVue.pts[coupeVue.pts.length-1];if(Math.hypot(h.px-l[0],h.py-l[1])>3)coupeVue.pts.push([h.px,h.py]);}else{coupeVue.x1=h.px;coupeVue.y1=h.py;}drawFace(coupeVue.face);}}}
-function livreUp(g){if(g.cis&&!g.bouge){basculeCiseaux();return;}if(g.type==='tenu')return;if(g.type==='tourne'){pageUp();return;}
+ else if(g.type==='coupe'){const h=hitPage(e),c=coupeVue;if(c&&h&&h.face===c.face){const l=c.pts[c.pts.length-1],d=Math.hypot(h.px-l[0],h.py-l[1]);if(d>3){c.pts.push([h.px,h.py]);c.lg+=d;}c.x1=h.px;c.y1=h.py;
+  if(c.mode==='rect'&&c.pts.length>8&&c.lg>2.2*Math.max(40,Math.hypot(c.x1-c.x0,c.y1-c.y0))){c.mode='libre';clic(1300);}drawFace(c.face);}}}
+function livreUp(g){finPresse();if(g.presse)$('#presse').className='';
+ if(g.cis&&!g.bouge){basculeCiseaux();return;}if(g.type==='tenu')return;
+ if(!g.h&&!g.bouge&&!g.cis){if(modeLivre&&!atelierOuvert())fermeLivre();else if(modeTicket)fermeTicket();return;} // touche à côté du livre (ou du ticket) : on le reposeif(g.type==='tourne'){pageUp();return;}
  if(g.type==='place'){resetJeuFace(faceSel);sauve();rendAtelier();return;}
  if(g.type==='coupe'){finCoupe();return;}
  if(g.bouge||!g.h||auteur())return;
@@ -996,7 +1006,9 @@ function livreUp(g){if(g.cis&&!g.bouge){basculeCiseaux();return;}if(g.type==='te
  if(r&&r.el.k==='sym'){demandeVal(r.el.t);return;}
  if(r&&r.el.k==='txt'&&r.w!=null&&!r.zone){const i=r.w;if(selMots&&selMots.eid===r.el.id){if(selMots.a===selMots.b&&selMots.a===i)selMots=null;else{selMots.a=Math.min(selMots.a,i);selMots.b=Math.max(selMots.b,i);}}else{const old=selMots;selMots={eid:r.el.id,a:i,b:i,face:r.face};if(old)drawFace(old.face);}clic(1500);drawFace(r.face);return;}
  if(selMots){const f=selMots.face;selMots=null;drawFace(f);return;}
- if(!r&&modeLivre){const cote=/v$/.test(g.h.face)||g.h.face==='gL'?'g':'d';cadre=cadre===cote?'double':cote;zoomV=1;majCadre();}}
+ if(!r&&modeLivre){const cote=/v$/.test(g.h.face)||g.h.face==='gL'?'g':'d';
+  if(g.coin){cote==='g'?precedent():suivant();return;} // toucher le bord extérieur d'une page la tourne
+  cadre=cadre===cote?'double':cote;zoomV=1;majCadre();}}
 
 /* ---------- décoller, tenir, déposer ---------- */
 let selMots=null,elSel=null,hold=null,invPd=null,tJ;
