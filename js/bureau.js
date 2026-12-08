@@ -6,7 +6,8 @@ const KEYS=['C','←','÷','×','7','8','9','−','4','5','6','+','1','2','3','=
 const DEF={
  amb:{pixLivre:1,fog:.16,fogCol:'#1a1614',ambiant:.35,neon:1.3,flicker:.45,pix:2.5,grain:.3,vignette:.65,expo:1},
  forme:{arrondi:0,facettes:true},
- col:{mur:'#3a3330',sol:'#231d1a',plafond:'#2e2926',bureau:'#5a3e2b',mac:'#7ee35a',coque:'#e9dfc8',grimoire:'#2a1630',dore:'#c9a24a',papier:'#e9dfc8',calc:'#2b2a2e',touche:'#d9cdb2',chaud:'#e8b84a',neonCol:'#d8d2b8'},
+ col:{mur:'#3a3330',sol:'#231d1a',plafond:'#2e2926',bureau:'#5a3e2b',mac:'#7ee35a',coque:'#e9dfc8',grimoire:'#2a1630',dore:'#c9a24a',papier:'#e9dfc8',calc:'#2b2a2e',touche:'#d9cdb2',chaud:'#e8b84a',neonCol:'#d8d2b8',ciseaux:'#c95a1e'},
+ ciseaux:{ouvert:24,repos:3,vitesse:.2,clac:1},
  table:{l:2.2,p:1},
  livre:{n:5,W:.2,H:.29,ep:.0022,bombe:.12,curl:1.1,diag:.5,duree:.9,vars:'x = ? : le nombre caché',syn:'prévoit, prédit, annonce, devine\ngrand, immense, énorme',faces:{}},
  obj:{mac:{x:-.6,z:-.2,r:.3,s:1},grim:{x:0,z:.02,r:0,s:1},calc:{x:.55,z:.08,r:-.22,s:1.3},lampe:{x:.92,z:-.32,r:0,s:1},ciseaux:{x:.3,z:-.02,r:.25,s:1}},
@@ -154,7 +155,7 @@ function texTouche(l){const c=CFG.col.touche,id=l+c;if(toucheT[id])return touche
   x.fillStyle=l==='C'?'#e9dfc8':ops?'#b5400f':'#2a2522';x.font='bold 36px Inter,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(l,32,35);});}
 
 /* ---------- construction ---------- */
-let modeleOrdi=null;
+let modeleOrdi=null,modeleCiseaux=null;
 let objets={},touches=[],calcG,lampeS,trous=[];
 const KS=.046, PAS=.058, slotPos=i=>new THREE.Vector3(((i%4)-1.5)*PAS,.03+.011,-.06+Math.floor(i/4)*PAS);
 function jeuInitial(){const k={};KEYS.forEach((l,i)=>{const s=CFG.calc[l];if(s==='p')k[l]={slot:i};else if(s==='b'){const o=CFG.obj.calc;k[l]={slot:-1,x:o.x-.24-(i%3)*.05,z:o.z+.24};}});return {k,m:{},livre:{pages:{},inv:[],vars:{},trous:{}},ruban:[],poubelle:[],ticket:null};}
@@ -349,12 +350,13 @@ function boucle(){const dt=Math.min(horloge.getDelta(),.05),A=CFG.amb;
 
 /* ---------- régie ---------- */
 const OBJ=[['mac','Ordinateur'],['grim','Grimoire'],['calc','Calculatrice'],['lampe','Lampe 2D'],['ciseaux','Ciseaux']];
-const NOMC={mur:'Murs',sol:'Sol',plafond:'Plafond',bureau:'Bureau',mac:'Ordinateur (vert)',coque:'Coque claire',grimoire:'Couverture du grimoire',dore:'Dorures',papier:'Pages',calc:'Calculatrice',touche:'Touches',chaud:'Lumière de la lampe',neonCol:'Néon'};
+const NOMC={mur:'Murs',sol:'Sol',plafond:'Plafond',bureau:'Bureau',mac:'Ordinateur (vert)',coque:'Coque claire',grimoire:'Couverture du grimoire',dore:'Dorures',papier:'Pages',calc:'Calculatrice',touche:'Touches',chaud:'Lumière de la lampe',neonCol:'Néon',ciseaux:'Ciseaux (poignées)'};
 const ONG={
  Ambiance:()=>`<h3 style="margin-top:4px">Netteté (dev)</h3>`+ctl(['amb.pix','Taille des pixels de tout le mode jour (0,5 = très net, 6 = très pixelisé)',.5,6,.05])+`<p class="note">Réglage de développement : une seule netteté pour toute la scène et tous les objets, la même en examen (elle ne change pas quand on s\u2019approche d\u2019un objet).</p><h3>Scène</h3><div class="presets"><button data-preset="jour">Jour anguleux</button><button data-preset="nuit">Nuit ronde</button></div>`+[['amb.fog','Brouillard',0,.6,.01],['amb.fogCol','Couleur du brouillard','c'],['amb.ambiant',"Lumière d'ambiance",0,1.5,.01],['amb.neon','Néon du plafond',0,3,.05],['amb.flicker','Grésillement du néon',0,1,.01],['amb.grain','Grain',0,1,.01],['amb.vignette','Vignettage',0,1,.01],['amb.expo','Exposition',.4,2,.01]].map(ctl).join(''),
  Formes:()=>[['forme.arrondi','Arrondi (0 = anguleux)',0,1,.01],['forme.facettes','Ombrage facetté','b']].map(ctl).join('')+'<h3>Couleurs</h3>'+Object.keys(NOMC).map(k=>ctl(['col.'+k,NOMC[k],'c'])).join(''),
  Objets:()=>`<p class="note">Régie ouverte : glisse un objet pour le déplacer ; pour le tourner, utilise les flèches en bas, deux doigts qui pivotent, ou la molette.</p><h3>Table</h3>`+[['table.l','Largeur',1.4,3.2,.05],['table.p','Profondeur',.7,1.4,.05]].map(ctl).join('')+OBJ.map(([k,n])=>`<h3>${n}</h3>`+[['x','Gauche ↔ droite',-.8,.8,.01],['z','Fond ↔ devant',-.4,.4,.01],['r','Rotation',-3.14,3.14,.01],['s','Taille',.4,2.2,.01]].map(([p,l,a,b,st])=>ctl(['obj.'+k+'.'+p,l,a,b,st])).join('')).join(''),
  Calculatrice:()=>ctl(['obj.calc.s','Grosseur',.8,2.2,.01])+`<h3>Touches (touche pour changer)</h3><p class="note">Blanc : posée · pointillés : manquante (add-on à gagner) · jaune : posée sur le bureau, à trouver.</p><div class="grille">${KEYS.map(k=>`<button class="st-${CFG.calc[k]}" data-key="${k}">${k}<small>${{p:'posée',m:'manquante',b:'bureau'}[CFG.calc[k]]}</small></button>`).join('')}</div><p class="note">Changer une touche ici relance la partie.</p>`,
+ Ciseaux:()=>[['obj.ciseaux.s','Taille',.4,3,.01],['ciseaux.ouvert','Ouverture quand ils sont pris (°)',0,70,1],['ciseaux.repos','Ouverture posés sur la table (°)',0,70,1],['ciseaux.vitesse','Vitesse d’ouverture / fermeture',.03,.6,.01],['ciseaux.clac','Nombre de « clac » quand on les prend',0,4,1],['col.ciseaux','Couleur des poignées','c']].map(ctl).join('')+`<div class="presets" style="margin-top:8px"><button id="bCisTest">Prendre / reposer les ciseaux</button></div><p class="note">Modèle Blender : models/ciseaux.py → models/ciseaux.gltf.json.</p>`,
  Lampe:()=>[['lampe.h','Hauteur',.2,1.2,.01],['lampe.l','Largeur',.1,.8,.01],['lampe.inverse','Perspective inversée',0,1,.01],['lampe.lum','Lumière',0,3,.05],['lampe.derive','Dérive quand on la fixe',0,1,.01]].map(ctl).join('')+`<p class="note">Fixe la lampe une dizaine de secondes pour voir la dérive.</p>`,
  Caméra:()=>[['cam.fov','Champ de vision',30,90,1],['cam.yeux','Hauteur des yeux',.9,1.6,.01],['cam.recul','Recul de la chaise',.2,1.2,.01],['cam.yawMax','Rotation gauche/droite max (°)',30,180,1],['cam.pitchMax','Regard haut/bas max (°)',20,85,1]].map(ctl).join(''),
  FdB:()=>`<p class="note">Points d’avancement actuels : <b>${fdbPts()}</b> (2 par mission faite, 1 par conversation finie, 1 toutes les 2 photos regardées). Collègue 1 : ${FDB_C[1].a}→${FDB_C[1].b} pts · Collègue 2 : ${FDB_C[2].a}→${FDB_C[2].b} · Collègue 3 : ${FDB_C[3].a}→${FDB_C[3].b}.</p>`+ctl(['fdb.bonus','Points ajoutés (test)',0,15,1])+`<div class="presets" style="margin-top:8px"><button id="bFdbRaz">Effacer la progression FdB</button></div>`,
@@ -380,6 +382,7 @@ $('#contenu').addEventListener('click',e=>{const t=e.target.closest('button');if
  if(t.id==='bImporter'){try{const im=JSON.parse($('#json').value);CFG=fusion(clone(DEF),im);CFG.livre.faces=(im.livre&&im.livre.faces)||{};sauve();JEU=jeuInitial();sauveJeu();build();rendRegie();$('#msg').textContent='Importé.';}catch(x){$('#msg').textContent='Texte illisible : vérifie le JSON.';}}
  if(t.id==='bFdbRaz'){delete JEU.fdb;sauveJeu();rendRegie();$('#msg')&&($('#msg').textContent='FdB remis à zéro.');}
  if(t.id==='bTestNuit'){vaDormir();}
+ if(t.id==='bCisTest')basculeCiseaux();
  if(t.id==='bPartie'){JEU=jeuInitial();sauveJeu();expr='';lcd('0');build();$('#msg').textContent='Partie relancée.';}
  if(t.id==='bDefaut'){CFG=clone(DEF);JEU=jeuInitial();sauve();sauveJeu();build();rendRegie();}});
 ALT.brancheRegie($('#contenu'),rendRegie);
@@ -941,19 +944,30 @@ addEventListener('keydown',e=>{if(modeTicket&&e.key==='Escape')fermeTicket();});
 
 /* ---------- les ciseaux ---------- */
 let ciseauxOn=false;
-function construisCiseaux(){const g=new THREE.Group(),mM=mat('#c9c4b6',{metalness:.85,roughness:.28}),mP=mat('#a83a2e',{roughness:.5}),L=[];
+/* ciseaux de bureau : modèle Blender (models/ciseaux.py), deux lames qui pivotent autour de la vis ; anciens ciseaux en boîtes en secours */
+function construisCiseaux(){if(modeleCiseaux){const g=new THREE.Group(),o=modeleCiseaux.clone(true),
+  M={metal:mat('#c9c4b6',{metalness:.85,roughness:.28,flatShading:false}),poignee:mat(CFG.col.ciseaux,{roughness:.45,flatShading:false}),vis:mat('#8a8478',{metalness:.85,roughness:.35})};
+  o.traverse(m=>{if(m.isMesh)m.material=M[m.material.name]||M.metal;});g.add(o);g.userData.lames=[o.getObjectByName('lame_a'),o.getObjectByName('lame_b')];return g;}
+ const g=new THREE.Group(),mM=mat('#c9c4b6',{metalness:.85,roughness:.28}),mP=mat(CFG.col.ciseaux,{roughness:.5}),L=[];
  [1,-1].forEach(sg=>{const b=new THREE.Group();b.add(mesh(rbox(.011,.004,.115,Ro(.004)),mM,0,.004,-.055));
   const an=new THREE.Mesh(new THREE.TorusGeometry(.017,.005,8,22),mP);an.rotation.x=Math.PI/2;an.position.set(sg*.017,.005,.036);b.add(an);
   b.add(mesh(rbox(.007,.005,.024,Ro(.003)),mP,sg*.006,.005,.012));b.position.y=sg>0?0:.004;L.push(b);g.add(b);});
  g.add(mesh(new THREE.CylinderGeometry(.004,.004,.013,10),mM,0,.007,0));g.userData.lames=L;return g;}
-function basculeCiseaux(){ciseauxOn=!ciseauxOn;coupeVue=null;document.querySelectorAll('.bCis').forEach(b=>b.classList.toggle('on',ciseauxOn));
+function basculeCiseaux(){ciseauxOn=!ciseauxOn;coupeVue=null;tClac=horloge.elapsedTime;document.querySelectorAll('.bCis').forEach(b=>b.classList.toggle('on',ciseauxOn));
  clic(ciseauxOn?1900:500);toast(ciseauxOn?'Ciseaux en main':'Ciseaux reposés');}
-function ciseauxTick(t){const o=objets.ciseaux;if(!o)return;const L=o.userData.lames,ouv=ciseauxOn?(coupeVue?.22+Math.sin(t*14)*.18:.28):.04;
- L[0].rotation.y+=(ouv-L[0].rotation.y)*.2;L[1].rotation.y=-L[0].rotation.y;o.position.y+=((TOP+(ciseauxOn?.012:0))-o.position.y)*.15;}
+/* ouverture (en demi-angle) : quand on les prend, « clac » (cosinus qui ferme puis rouvre n fois en 0,22 s chacun),
+   puis ouverts ; pendant une découpe, ils coupent en continu ; reposés, ils se referment jusqu'à l'ouverture de repos */
+let tClac=-9;
+function ciseauxTick(t){const o=objets.ciseaux;if(!o)return;const L=o.userData.lames,C=CFG.ciseaux,O=C.ouvert*Math.PI/360,Rp=C.repos*Math.PI/360,n=C.clac,u=(t-tClac)/(.22*Math.max(n,1));
+ if(tClac<0)tClac=t-99;let ouv;
+ if(coupeVue)ouv=O*(.55+.45*Math.cos(t*14));
+ else if(ciseauxOn&&n>0&&u<1)ouv=O*(.5+.5*Math.cos(2*Math.PI*n*u));
+ else ouv=ciseauxOn?O:Rp;
+ L[0].rotation.y+=(ouv-L[0].rotation.y)*C.vitesse;L[1].rotation.y=-L[0].rotation.y;o.position.y+=((TOP+(ciseauxOn?.012:0))-o.position.y)*.15;}
 
 /* ---------- le grimoire en main ---------- */
 function ouvreLivre(){modeLivre=true;cadre='double';regarde('grim');majCadre();$('#bRegie').textContent='Atelier';$('#inv').hidden=false;$('#aideLivre').hidden=false;$('#aideLivre').style.opacity='';clearTimeout(tAide);tAide=setTimeout(()=>$('#aideLivre').style.opacity=0,7000);$('#aide').hidden=true;$('#bRecentrer').hidden=true;$('#titre').hidden=true;rendInv();froisse();applique();}
-function fermeLivre(){if(ciseauxOn)basculeCiseaux();modeLivre=false;fermeAtelier();selMots=null;elSel=null;coupeVue=null;finPresse();$('#bRegie').textContent='Régie';$('#inv').hidden=true;$('#aideLivre').hidden=true;$('#aide').hidden=false;$('#bRecentrer').hidden=false;$('#titre').hidden=false;recentre();applique();for(const id in TEXF)drawFace(id);}
+function fermeLivre(){if(ciseauxOn)basculeCiseaux();modeLivre=false;fermeAtelier();selMots=null;elSel=null;coupeVue=null;$('#bRegie').textContent='Régie';$('#inv').hidden=true;$('#aideLivre').hidden=true;$('#aide').hidden=false;$('#bRecentrer').hidden=false;$('#titre').hidden=false;recentre();applique();for(const id in TEXF)drawFace(id);}
 function majCadre(){}
 function basculeAtelier(){if(atelierOuvert())fermeAtelier();else{faceSel=cadre==='g'?faceGauche():faceDroite();elSel=null;$('#atelier').classList.add('ouvert');document.body.classList.add('atel');rendAtelier();for(const id in TEXF)drawFace(id);}}
 addEventListener('keydown',e=>{if(!modeLivre||ordiOuvert||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')suivant();if(e.key==='ArrowLeft')precedent();if(e.key==='Escape')fermeLivre();});
@@ -971,31 +985,24 @@ function hitEl(id,px,py){const arr=elsVisibles(id);for(let k=arr.length-1;k>=0;k
  if(el.k==='vars'){const L=B.lignes.find(([n,y])=>Math.abs(ly-y)<B.fs*.75);return {el,face:id,arr,vr:L&&L[0]};}
  if(el.k==='txt'){const w=B.mots.find(([i,a,b,c,d])=>lx>=a-4&&lx<=b+4&&ly>=c&&ly<=d);return {el,face:id,arr,w:w?w[0]:null};}
  return {el,face:id,arr};}return null;}
-/* Découpe sans menu : doigt appuyé ~0,4 s (un anneau se remplit), puis on trace.
-   La forme se devine au tracé : si le chemin parcouru dépasse 2,2 fois la distance entre le départ et le doigt,
-   c'est une boucle → forme libre ; sinon c'est un trait → rectangle de diagonale départ–doigt. */
-const PRESSE=380;let tPresse=null;
-function montrePresse(x,y){const p=$('#presse');p.style.left=x+'px';p.style.top=y+'px';p.className='';void p.offsetWidth;p.className='charge';}
-function finPresse(){clearTimeout(tPresse);tPresse=null;const p=$('#presse');if(p.className==='charge')p.className='';}
+/* Découpe (ciseaux pris) : la forme se devine au tracé. Si le chemin parcouru dépasse 2,2 fois la distance
+   entre le départ et le doigt, c'est une boucle → forme libre ; sinon c'est un trait → rectangle de diagonale départ–doigt. */
 function debutCoupe(h){coupeVue={face:h.face,mode:'rect',pts:[[h.px,h.py]],lg:0,x0:h.px,y0:h.py,x1:h.px,y1:h.py};drawFace(h.face);}
 function livreDown(e){const h=hitPage(e),g={mode:'livre',x:e.clientX,y:e.clientY,bouge:false,h,r:null};
  const hc=objets.ciseaux&&ray.intersectObject(objets.ciseaux,true)[0];if(hc&&(!h||hc.distance<h.dist)){g.cis=true;g.h=null;return g;}if(!h)return g;
  g.r=hitEl(h.face,h.px,h.py);g.coin=!g.r&&h.u>.86&&h.face!=='tk';
  if(auteur()){faceSel=h.face;elSel=g.r?(g.r.zone||g.r.el):null;g.auteur=!!elSel;rendAtelier();for(const id in TEXF)drawFace(id);}
- else{montrePresse(e.clientX,e.clientY);tPresse=setTimeout(()=>{tPresse=null;if(geste!==g||g.type)return;g.type='coupe';g.presse=true;debutCoupe(h);$('#presse').className='pret';clic(1900);setTimeout(()=>clic(2300),50);},PRESSE);}
  return g;}
 function livreMove(g,e){if(!g.bouge)return;
- if(!g.presse)finPresse();
  if(!g.type){g.type=g.cis?'rien':g.auteur?'place':auteur()?'rien':(!g.h||g.coin||(!g.r&&!ciseauxOn))?(modeLivre?'tourne':'rien'):g.r?(g.r.el.k==='enclos'?'enclos':decolle(g,e)?'tenu':'rien'):'coupe';
   if(g.type==='coupe')debutCoupe(g.h);}
- if(g.presse){const p=$('#presse');p.style.left=e.clientX+'px';p.style.top=e.clientY+'px';}
  if(g.type==='tourne')pageMove(g,e);
  else if(g.type==='enclos'){const h=hitPage(e),el=g.r.el;if(h&&h.face===g.r.face){const [lx]=local(el,h.px,h.py),a=Math.round(THREE.MathUtils.clamp(2*Math.abs(lx)/ENC_K,1,ENC_MAX));
   if(a!==el.a){el.a=a;clic(600+a*12);drawFace(g.r.face);clearTimeout(tJ);tJ=setTimeout(sauveJeu,300);}}}
  else if(g.type==='place'){const h=hitPage(e);if(h&&h.face===faceSel){elSel.x=+(h.px/PW).toFixed(3);elSel.y=+(h.py/PH).toFixed(3);drawFace(faceSel);}}
  else if(g.type==='coupe'){const h=hitPage(e),c=coupeVue;if(c&&h&&h.face===c.face){const l=c.pts[c.pts.length-1],d=Math.hypot(h.px-l[0],h.py-l[1]);if(d>3){c.pts.push([h.px,h.py]);c.lg+=d;}c.x1=h.px;c.y1=h.py;
   if(c.mode==='rect'&&c.pts.length>8&&c.lg>2.2*Math.max(40,Math.hypot(c.x1-c.x0,c.y1-c.y0))){c.mode='libre';clic(1300);}drawFace(c.face);}}}
-function livreUp(g){finPresse();if(g.presse)$('#presse').className='';
+function livreUp(g){
  if(g.cis&&!g.bouge){basculeCiseaux();return;}if(g.type==='tenu')return;
  if(!g.h&&!g.bouge&&!g.cis){if(modeLivre&&!atelierOuvert())fermeLivre();else if(modeTicket)fermeTicket();return;} // touche à côté du livre (ou du ticket) : on le reposeif(g.type==='tourne'){pageUp();return;}
  if(g.type==='place'){resetJeuFace(faceSel);sauve();rendAtelier();return;}
@@ -1135,16 +1142,17 @@ $('#aFermer').onclick=fermeAtelier;
 for(const id in CFG.livre.faces)if(CFG.livre.faces[id].type==='image')imgGet(id).then(b=>chargeImg(id,b));
 
 addEventListener('resize',()=>{if(ordiOuvert)tailleFond();});
-/* ordinateur : glTF texte (JSON) remis en GLB en mémoire, pour que le chargeur n'ait rien à télécharger */
-const ordiPret=fetch('models/ordinateur.gltf.json?v='+(window.V||'')).then(r=>r.json()).then(j=>new Promise(ok=>{
+/* modèles Blender : glTF texte (JSON) remis en GLB en mémoire, pour que le chargeur n'ait rien à télécharger */
+function chargeModele(url,nom){return fetch(url+'?v='+(window.V||'')).then(r=>r.json()).then(j=>new Promise(ok=>{
  const bin=Uint8Array.from(atob(j.buffers[0].uri.split(',')[1]),c=>c.charCodeAt(0));delete j.buffers[0].uri;
  const js=new TextEncoder().encode(JSON.stringify(j)),pj=(4-js.length%4)%4,pb=(4-bin.length%4)%4,lj=js.length+pj,lb=bin.length+pb;
  const out=new Uint8Array(12+8+lj+8+lb),dv=new DataView(out.buffer);
  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,out.length,true);
  dv.setUint32(12,lj,true);dv.setUint32(16,0x4E4F534A,true);out.set(js,20);out.fill(32,20+js.length,20+lj);
  dv.setUint32(20+lj,lb,true);dv.setUint32(24+lj,0x004E4942,true);out.set(bin,28+lj);
- new GLTFLoader().parse(out.buffer,'',g=>{modeleOrdi=g.scene;ok();},e=>{console.warn('ordinateur non chargé, ordinateur en boîtes',e);ok();});
-})).catch(e=>console.warn('ordinateur non chargé, ordinateur en boîtes',e));
+ new GLTFLoader().parse(out.buffer,'',g=>ok(g.scene),e=>{console.warn(nom+' non chargé(s), modèle de secours',e);ok(null);});
+})).catch(e=>{console.warn(nom+' non chargé(s), modèle de secours',e);return null;});}
+const ordiPret=Promise.all([chargeModele('models/ordinateur.gltf.json','ordinateur').then(m=>modeleOrdi=m),chargeModele('models/ciseaux.gltf.json','ciseaux').then(m=>modeleCiseaux=m)]);
 // on attend le modèle avant le premier dessin (sinon l'ordinateur en boîtes apparaît une fraction de seconde) ; au bout de 6 s, on démarre quand même
 Promise.race([ordiPret,new Promise(ok=>setTimeout(ok,6000))]).then(()=>{lcd('0');appliqueJoueur();build();taille();boucle();verifieWon(true);});
 if(document.fonts)document.fonts.ready.then(()=>{lcd(expr||'0');for(const k in toucheT)delete toucheT[k];besoinBuild=true;for(const id in BG)dessineBg(id);for(const id in TEXF)drawFace(id);});

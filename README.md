@@ -8,6 +8,7 @@ Serious game de sciences et de maths (three.js, HTML).
 - `js/` : le code (`bureau.js` : scène 3D, calculatrice, grimoire, ordinateur, FdB ; `alteration.js` : datamosh, fonte et symboles objet par objet).
 - `?jour=2` à la fin de l’adresse : commencer directement au jour 2 (test).
 - `data/` : les textes du jeu, modifiables sans toucher au code (`fdb.js` : contacts, photos, messages de FdB ; `alterations.js` : altérations de chaque objet et leurs liens avec les données du jeu, réglables dans la régie, onglet « Altérations » ; `pages-glitch.js` : pages glitchées du grimoire, qui apparaissent quand on lit un article des News et se figent quand elles deviennent vraies).
+- `models/` : modèles Blender exportés en glTF texte (`ordinateur.gltf.json`, `ciseaux.gltf.json`) ; `ciseaux.py` est la source des ciseaux (`python3 models/ciseaux.py` pour réexporter, `--apercu` pour un rendu). Taille, ouverture et couleur des ciseaux : régie, onglet « Ciseaux ».
 - `images/` : photos, avatars, textures.
 
 Pour jouer en local, ouvrir le dossier avec un petit serveur web (les modules JS ne marchent pas en `file://`).

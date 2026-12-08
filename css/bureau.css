@@ -241,11 +241,3 @@ body.dodo #aide{right:240px}
 #voileNuit.texte p{opacity:.85}
 @media (max-width:600px){body.dodo #aide{right:16px;bottom:84px}}
 
-/* découpe au doigt appuyé : un anneau se remplit sous le doigt, puis les ciseaux apparaissent */
-#presse{position:fixed;z-index:6;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;opacity:0}
-#presse i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#7ee35a var(--a,0deg),#7ee35a22 0);-webkit-mask:radial-gradient(circle,transparent 24px,#000 25px);mask:radial-gradient(circle,transparent 24px,#000 25px)}
-#presse span{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;opacity:0;transform:scale(.4);transition:.18s;filter:drop-shadow(0 0 6px #7ee35a)}
-@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
-#presse.charge{opacity:1;transition:opacity .15s .12s}#presse.charge i{animation:charge .38s linear forwards}
-@keyframes charge{from{--a:0deg}to{--a:360deg}}
-#presse.pret{opacity:1;transform:translate(26px,-34px)}#presse.pret i{opacity:0;transition:opacity .2s}#presse.pret span{opacity:1;transform:scale(1)}
