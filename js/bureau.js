@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const $=s=>document.querySelector(s);
 const KEYS=['C','←','÷','×','7','8','9','−','4','5','6','+','1','2','3','=','0','.','(',')'];
 const DEF={
@@ -135,6 +136,7 @@ function texTouche(l){const c=CFG.col.touche,id=l+c;if(toucheT[id])return touche
   x.fillStyle=l==='C'?'#e9dfc8':ops?'#b5400f':'#2a2522';x.font='bold 36px Inter,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(l,32,35);});}
 
 /* ---------- construction ---------- */
+let modeleOrdi=null;
 let objets={},touches=[],calcG,lampeS,trous=[];
 const KS=.046, PAS=.058, slotPos=i=>new THREE.Vector3(((i%4)-1.5)*PAS,.03+.011,-.06+Math.floor(i/4)*PAS);
 function jeuInitial(){const k={};KEYS.forEach((l,i)=>{const s=CFG.calc[l];if(s==='p')k[l]={slot:i};else if(s==='b'){const o=CFG.obj.calc;k[l]={slot:-1,x:o.x-.24-(i%3)*.05,z:o.z+.24};}});return {k,m:{},livre:{pages:{},inv:[],vars:{},trous:{}},ruban:[],poubelle:[],ticket:null};}
@@ -160,17 +162,24 @@ function build(){
  monde.add(mesh(rbox(T.l,.05,T.p,Ro(.025)),mB,0,TOP-.025,0));
  [[-lx,-lz],[lx,-lz],[-lx,lz],[lx,lz]].forEach(([x,z])=>monde.add(mesh(rbox(.06,TOP-.05,.06,Ro(.03)),mB,x,(TOP-.05)/2,z)));
  monde.add(mesh(new THREE.BoxGeometry(T.l-.1,.45,.03),mB,0,TOP-.28,-lz));
- // ordinateur
+ // ordinateur : modèle Blender (models/ordinateur.gltf.json, source models/ordinateur.py) ; anciennes boîtes en secours
  const mac=new THREE.Group(),mT=mat(C.mac,{transparent:true,opacity:.72,roughness:.18,depthWrite:false,emissive:C.mac,emissiveIntensity:.15}),mC=mat(C.coque,{roughness:.5});
- mac.add(mesh(rbox(.22,.04,.2,Ro(.02)),mT,0,.02,0));
- mac.add(mesh(rbox(.34,.32,.3,Ro(.06)),mC,0,.25,-.04));
- mac.add(mesh(rbox(.44,.4,.4,Ro(.1)),mT,0,.25,-.02));
- mac.add(mesh(rbox(.4,.35,.02,Ro(.03)),mC,0,.26,.18));
- mac.add(mesh(new THREE.PlaneGeometry(.3,.225),new THREE.MeshBasicMaterial({map:ecranT,toneMapped:false}),0,.27,.191));
- mac.add(mesh(rbox(.36,.02,.13,Ro(.01)),mT,0,.01,.34));
- const kb=new THREE.InstancedMesh(rbox(.022,.01,.022,Ro(.005)),mC,48),d=new THREE.Object3D();
- for(let i=0;i<48;i++){d.position.set(-.16+(i%12)*.029,.022,.295+Math.floor(i/12)*.029);d.updateMatrix();kb.setMatrixAt(i,d.matrix);}mac.add(kb);
- mac.add(mesh(rbox(.06,.025,.09,Ro(.03)),mT,.26,.012,.34));
+ if(modeleOrdi){
+  const mS=mat('#1e2a18',{roughness:.6}),M={verre:mT,coque:mC,sombre:mS},o=modeleOrdi.clone(true);
+  o.traverse(m=>{if(m.isMesh){m.material=M[m.material.name]||mC;if(m.material===mT)m.renderOrder=1;}});
+  mac.add(o);
+  mac.add(mesh(new THREE.PlaneGeometry(.3,.225),new THREE.MeshBasicMaterial({map:ecranT,toneMapped:false}),0,.27,.212));
+ }else{
+  mac.add(mesh(rbox(.22,.04,.2,Ro(.02)),mT,0,.02,0));
+  mac.add(mesh(rbox(.34,.32,.3,Ro(.06)),mC,0,.25,-.04));
+  mac.add(mesh(rbox(.44,.4,.4,Ro(.1)),mT,0,.25,-.02));
+  mac.add(mesh(rbox(.4,.35,.02,Ro(.03)),mC,0,.26,.18));
+  mac.add(mesh(new THREE.PlaneGeometry(.3,.225),new THREE.MeshBasicMaterial({map:ecranT,toneMapped:false}),0,.27,.191));
+  mac.add(mesh(rbox(.36,.02,.13,Ro(.01)),mT,0,.01,.34));
+  const kb=new THREE.InstancedMesh(rbox(.022,.01,.022,Ro(.005)),mC,48),d=new THREE.Object3D();
+  for(let i=0;i<48;i++){d.position.set(-.16+(i%12)*.029,.022,.295+Math.floor(i/12)*.029);d.updateMatrix();kb.setMatrixAt(i,d.matrix);}mac.add(kb);
+  mac.add(mesh(rbox(.06,.025,.09,Ro(.03)),mT,.26,.012,.34));
+ }
  objets.mac=mac;
  // grimoire
  const gr=new THREE.Group();construisLivre(gr);objets.grim=gr;
@@ -719,7 +728,7 @@ function livreTick(dt){if(!anim||anim.drag)return;const v=dt/CFG.livre.duree;ani
 /* ---------- caméra : se placer face à l'objet touché ---------- */
 let tAide,vue=null,cadre='double',zoomV=1,revenu=true;
 const pV=new THREE.Vector3(),qV=new THREE.Quaternion(),mL=new THREE.Matrix4(),haut=new THREE.Vector3(0,1,0),cV=new THREE.Vector3(),dV=new THREE.Vector3(),tP=new THREE.Vector3(),tQ=new THREE.Quaternion(),eul=new THREE.Euler(0,0,0,'YXZ');
-const VUES={ticket:()=>({c:[0,0,.012],w:.13,h:.19,dir:[0,4,1],m:1.3}),mac:()=>({c:[0,.27,.19],w:.46,h:.38,dir:[0,.15,1]}),calc:()=>({c:[0,.04,-.03],w:.3,h:.5,dir:[0,1.7,1]}),lampe:()=>({c:[0,CFG.lampe.h*.5,0],w:CFG.lampe.l*1.6,h:CFG.lampe.h*1.25,dir:null}),
+const VUES={ticket:()=>({c:[0,0,.012],w:.13,h:.19,dir:[0,4,1],m:1.3}),mac:()=>({c:[0,.27,.21],w:.46,h:.38,dir:[0,.15,1]}),calc:()=>({c:[0,.04,-.03],w:.3,h:.5,dir:[0,1.7,1]}),lampe:()=>({c:[0,CFG.lampe.h*.5,0],w:CFG.lampe.l*1.6,h:CFG.lampe.h*1.25,dir:null}),
  grim:()=>{const W=CFG.livre.W,H=CFG.livre.H;return {c:[cadre==='g'?-W/2:cadre==='d'?W/2:0,.02,H*(cadre==='double'?.16:.08)],w:cadre==='double'?2*W+.05:W+.03,h:H+.05,dir:[0,3.2,1],m:cadre==='double'?1.3:1.08};}};
 /* distance = taille / (2·tan(demi-angle de vue)), sur la largeur et la hauteur ; on garde la plus grande */
 function poseVue(){const o=vue==='ticket'?ticketG:objets[vue];if(!o)return false;o.updateMatrixWorld();const v=VUES[vue](),s=o.scale.x;o.localToWorld(cV.set(...v.c));
@@ -975,5 +984,15 @@ $('#aFermer').onclick=fermeAtelier;
 for(const id in CFG.livre.faces)if(CFG.livre.faces[id].type==='image')imgGet(id).then(b=>chargeImg(id,b));
 
 addEventListener('resize',()=>{if(ordiOuvert)tailleFond();});
+/* ordinateur : glTF texte (JSON) remis en GLB en mémoire, pour que le chargeur n'ait rien à télécharger */
+fetch('models/ordinateur.gltf.json').then(r=>r.json()).then(j=>{
+ const bin=Uint8Array.from(atob(j.buffers[0].uri.split(',')[1]),c=>c.charCodeAt(0));delete j.buffers[0].uri;
+ const js=new TextEncoder().encode(JSON.stringify(j)),pj=(4-js.length%4)%4,pb=(4-bin.length%4)%4,lj=js.length+pj,lb=bin.length+pb;
+ const out=new Uint8Array(12+8+lj+8+lb),dv=new DataView(out.buffer);
+ dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,out.length,true);
+ dv.setUint32(12,lj,true);dv.setUint32(16,0x4E4F534A,true);out.set(js,20);out.fill(32,20+js.length,20+lj);
+ dv.setUint32(20+lj,lb,true);dv.setUint32(24+lj,0x004E4942,true);out.set(bin,28+lj);
+ new GLTFLoader().parse(out.buffer,'',g=>{modeleOrdi=g.scene;besoinBuild=true;},e=>console.warn('ordinateur non chargé, ordinateur en boîtes',e));
+}).catch(e=>console.warn('ordinateur non chargé, ordinateur en boîtes',e));
 lcd('0');appliqueJoueur();build();taille();boucle();verifieWon(true);
 if(document.fonts)document.fonts.ready.then(()=>{lcd(expr||'0');for(const k in toucheT)delete toucheT[k];besoinBuild=true;for(const id in BG)dessineBg(id);for(const id in TEXF)drawFace(id);});
