@@ -6,7 +6,8 @@
 <meta name="claude:search" content="Prototype 3D d'un bureau sombre et brumeux pour un serious game : un vieil ordinateur vert translucide, un grimoire ouvert dont les pages se tournent au doigt, et dont on décolle mots, nombres et morceaux d'image (découpés aux ciseaux, en rectangle ou en forme libre) pour les déposer dans des zones ou un inventaire, une calculatrice à rouleau imprimant ses calculs (ticket à détacher, découper, garder ou jeter en boule dans une corbeille), à grosses touches dont certaines manquent et se déplacent au doigt, un ordinateur jouable (portail d'actus, missions, paramètres), et une lampe plate en 2D à la perspective impossible. Une régie à curseurs règle brouillard, lumières, arrondi, pixelisation, couleurs et placement, avec export JSON. Ambiance liminale d'horreur douce.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=VT323&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/bureau.css">
+<!-- GitHub Pages garde les fichiers 10 min en cache : on ajoute ?v=heure à nos fichiers pour toujours charger la dernière version -->
+<script>window.V=Date.now();document.write('<link rel="stylesheet" href="css/bureau.css?v='+V+'">');</script>
 </head><body>
 
 <canvas id="scene" aria-label="Scène 3D du bureau"></canvas>
@@ -45,8 +46,15 @@
  </div></div>
 </div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script src="data/fdb.js"></script>
-<script src="data/alterations.js"></script>
-<script type="module" src="js/bureau.js"></script>
+<script>
+(function(){
+ // modules du jeu importés par d'autres modules : la carte d'import leur ajoute aussi ?v=
+ const MODULES=['js/alteration.js'];
+ const im={imports:{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}};
+ MODULES.forEach(f=>{im.imports[new URL(f,location.href).href]=new URL(f+'?v='+V,location.href).href;});
+ document.write('<script type="importmap">'+JSON.stringify(im)+'<\/script>');
+ ['data/fdb.js','data/alterations.js'].forEach(f=>document.write('<script src="'+f+'?v='+V+'"><\/script>'));
+ document.write('<script type="module" src="js/bureau.js?v='+V+'"><\/script>');
+})();
+</script>
 </body></html>

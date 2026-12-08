@@ -1003,7 +1003,7 @@ for(const id in CFG.livre.faces)if(CFG.livre.faces[id].type==='image')imgGet(id)
 
 addEventListener('resize',()=>{if(ordiOuvert)tailleFond();});
 /* ordinateur : glTF texte (JSON) remis en GLB en mémoire, pour que le chargeur n'ait rien à télécharger */
-const ordiPret=fetch('models/ordinateur.gltf.json').then(r=>r.json()).then(j=>new Promise(ok=>{
+const ordiPret=fetch('models/ordinateur.gltf.json?v='+(window.V||'')).then(r=>r.json()).then(j=>new Promise(ok=>{
  const bin=Uint8Array.from(atob(j.buffers[0].uri.split(',')[1]),c=>c.charCodeAt(0));delete j.buffers[0].uri;
  const js=new TextEncoder().encode(JSON.stringify(j)),pj=(4-js.length%4)%4,pb=(4-bin.length%4)%4,lj=js.length+pj,lb=bin.length+pb;
  const out=new Uint8Array(12+8+lj+8+lb),dv=new DataView(out.buffer);
