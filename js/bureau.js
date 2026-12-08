@@ -1004,7 +1004,8 @@ function livreMove(g,e){if(!g.bouge)return;
   if(c.mode==='rect'&&c.pts.length>8&&c.lg>2.2*Math.max(40,Math.hypot(c.x1-c.x0,c.y1-c.y0))){c.mode='libre';clic(1300);}drawFace(c.face);}}}
 function livreUp(g){
  if(g.cis&&!g.bouge){basculeCiseaux();return;}if(g.type==='tenu')return;
- if(!g.h&&!g.bouge&&!g.cis){if(modeLivre&&!atelierOuvert())fermeLivre();else if(modeTicket)fermeTicket();return;} // touche à côté du livre (ou du ticket) : on le reposeif(g.type==='tourne'){pageUp();return;}
+ if(!g.h&&!g.bouge&&!g.cis){if(modeLivre&&!atelierOuvert())fermeLivre();else if(modeTicket)fermeTicket();return;} // touche à côté du livre (ou du ticket) : on le repose
+ if(g.type==='tourne'){pageUp();return;}
  if(g.type==='place'){resetJeuFace(faceSel);sauve();rendAtelier();return;}
  if(g.type==='coupe'){finCoupe();return;}
  if(g.bouge||!g.h||auteur())return;
