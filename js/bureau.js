@@ -334,7 +334,7 @@ function boucle(){const dt=Math.min(horloge.getDelta(),.05),A=CFG.amb;
  const s=1-Math.pow(.002,dt);
  if(cibleY!==null)yaw+=(cibleY-yaw)*s;if(cibleP!==null)pitch+=(cibleP-pitch)*s;
  if(cibleFov!==null){cam.fov+=(cibleFov-cam.fov)*s;cam.updateProjectionMatrix();if(Math.abs(cibleFov-cam.fov)<.05)cibleFov=null;}
- livreTick(dt);glitchTick(dt);ecranTick(dt);cameraTick(dt);lancersTick();escargotTick();ciseauxTick(horloge.elapsedTime);
+ livreTick(dt);glitchTick(dt);ecranTick(dt);dodoTick(dt);cameraTick(dt);lancersTick();escargotTick();ciseauxTick(horloge.elapsedTime);
  // regard fixé sur la lampe
  cam.getWorldDirection(fw);vl.copy(lampeL.position).sub(cam.position).normalize();
  fixe=fw.angleTo(vl)<.16?fixe+dt:Math.max(0,fixe-dt*3);
@@ -359,7 +359,7 @@ const ONG={
  Caméra:()=>[['cam.fov','Champ de vision',30,90,1],['cam.yeux','Hauteur des yeux',.9,1.6,.01],['cam.recul','Recul de la chaise',.2,1.2,.01],['cam.yawMax','Rotation gauche/droite max (°)',30,180,1],['cam.pitchMax','Regard haut/bas max (°)',20,85,1]].map(ctl).join(''),
  FdB:()=>`<p class="note">Points d’avancement actuels : <b>${fdbPts()}</b> (2 par mission faite, 1 par conversation finie, 1 toutes les 2 photos regardées). Collègue 1 : ${FDB_C[1].a}→${FDB_C[1].b} pts · Collègue 2 : ${FDB_C[2].a}→${FDB_C[2].b} · Collègue 3 : ${FDB_C[3].a}→${FDB_C[3].b}.</p>`+ctl(['fdb.bonus','Points ajoutés (test)',0,15,1])+`<div class="presets" style="margin-top:8px"><button id="bFdbRaz">Effacer la progression FdB</button></div>`,
  'Altérations':()=>ALT.regieHTML(),
- Export:()=>`<p class="note">Les réglages sont gardés dans ce navigateur. Copie-les pour me les envoyer ou les garder.</p><textarea id="json" spellcheck="false">${JSON.stringify(CFG,null,1).replace(/</g,'&lt;')}</textarea><div class="presets" style="margin-top:8px"><button id="bCopier">Copier</button><button id="bImporter">Importer le texte</button></div><h3>Remise à zéro</h3><div class="presets"><button id="bPartie">Relancer la partie</button><button id="bDefaut">Réglages d'origine</button></div><p class="note" id="msg"></p>`
+ Export:()=>`<p class="note">Les réglages sont gardés dans ce navigateur. Copie-les pour me les envoyer ou les garder.</p><textarea id="json" spellcheck="false">${JSON.stringify(CFG,null,1).replace(/</g,'&lt;')}</textarea><div class="presets" style="margin-top:8px"><button id="bCopier">Copier</button><button id="bImporter">Importer le texte</button></div><h3>Remise à zéro</h3><div class="presets"><button id="bPartie">Relancer la partie</button><button id="bDefaut">Réglages d'origine</button><button id="bTestNuit">Tester la nuit</button></div><p class="note" id="msg"></p>`
 };
 let onglet='Ambiance';
 function ctl([p,lab,min,max,step]){const v=get(p);
@@ -379,6 +379,7 @@ $('#contenu').addEventListener('click',e=>{const t=e.target.closest('button');if
  if(t.id==='bCopier'){const a=$('#json');navigator.clipboard.writeText(a.value).then(()=>$('#msg').textContent='Copié.',()=>{a.select();$('#msg').textContent='Sélectionné : copie avec ton clavier.';});}
  if(t.id==='bImporter'){try{const im=JSON.parse($('#json').value);CFG=fusion(clone(DEF),im);CFG.livre.faces=(im.livre&&im.livre.faces)||{};sauve();JEU=jeuInitial();sauveJeu();build();rendRegie();$('#msg').textContent='Importé.';}catch(x){$('#msg').textContent='Texte illisible : vérifie le JSON.';}}
  if(t.id==='bFdbRaz'){delete JEU.fdb;sauveJeu();rendRegie();$('#msg')&&($('#msg').textContent='FdB remis à zéro.');}
+ if(t.id==='bTestNuit'){vaDormir();}
  if(t.id==='bPartie'){JEU=jeuInitial();sauveJeu();expr='';lcd('0');build();$('#msg').textContent='Partie relancée.';}
  if(t.id==='bDefaut'){CFG=clone(DEF);JEU=jeuInitial();sauve();sauveJeu();build();rendRegie();}});
 ALT.brancheRegie($('#contenu'),rendRegie);
@@ -625,8 +626,26 @@ function stabilise(k,r){GE()[k]={ok:true,txt:r.txt,sc:r.sc};
  sauveJeu();toast('La page se stabilise… et la réalité suit.');[880,1320,1760,2640].forEach((f,i)=>setTimeout(()=>clic(f),i*110));
  signaleOrdi();
  if(Object.keys(GP).every(resolu))setTimeout(()=>toast('Une nouvelle édition est apparue sur Hélio!…'),2600);}
+/* ---------- aller se coucher : fin de la journée, passage à la nuit ----------
+   Le bouton apparaît en bas à droite quand le livre ne glitche plus (toutes les pages ajoutées sont corrigées)
+   et que les News ont été lues (tous les articles ouverts, et la nouvelle édition vue après les corrections). */
+const lusArts=()=>JEU.lus||(JEU.lus={});
+function journeeFinie(){const K=Object.keys(GP);if(!K.length||!K.every(resolu))return false;
+ return ARTS.every((a,i)=>lusArts()[i])&&!JEU.newsNeuf&&K.every(k=>(JEU.majVues||{})[k]);}
+let tDodo=0,dodoVu=false;
+function dodoTick(dt){tDodo+=dt;if(tDodo<.4)return;tDodo=0;
+ const ok=journeeFinie(),libre=!modeLivre&&!modeTicket&&!ordiOuvert&&!regieOuverte();
+ $('#bDodo').hidden=!(ok&&libre);document.body.classList.toggle('dodo',ok&&libre);
+ if(ok&&!dodoVu){dodoVu=true;if(!JEU.dodoAnnonce){JEU.dodoAnnonce=true;sauveJeu();setTimeout(()=>toast('La journée est finie. Tu tombes de sommeil…'),900);}}}
+function vaDormir(){if(document.body.classList.contains('endort'))return;JEU.nuit=(JEU.nuit||0)+1;sauveJeu();
+ document.body.classList.add('endort');$('#bDodo').hidden=true;
+ [330,247,196,147].forEach((f,i)=>setTimeout(()=>clic(f),i*420));
+ const v=$('#voileNuit');v.hidden=false;requestAnimationFrame(()=>v.classList.add('noir'));
+ setTimeout(()=>v.classList.add('texte'),1800);
+ setTimeout(()=>{location.href='nuit.html?n='+JEU.nuit;},5200);}
+$('#bDodo').addEventListener('click',vaDormir);
 /* le joueur lit un article : sa page s'ajoute au grimoire */
-function litArticle(i){const k=Object.keys(GP).find(k=>GP[k].art===i);if(!k||ajouts().includes(k))return;
+function litArticle(i){lusArts()[i]=true;sauveJeu();const k=Object.keys(GP).find(k=>GP[k].art===i);if(!k||ajouts().includes(k))return;
  ajouts().push(k);sauveJeu();besoinBuild=true;setTimeout(()=>{toast('Sur le bureau, le grimoire s’agite : une page s’est ajoutée.');froisse();},500);}
 /* dessin du glitch sur la page (bandes décalées, cases qui mentent qui tremblent, pixels parasites) */
 function glitchPage(x,id){const W=PW,H=PH,c=x.canvas,t=performance.now()/1000;seed=(Math.floor(t*9)*7919)%2147483647||1;

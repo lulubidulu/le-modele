@@ -229,3 +229,14 @@ textarea{width:100%;min-height:200px;background:#120f0d;color:var(--ink);border:
 .art.maj.neuf{animation:majFond 2.4s ease-out}
 @keyframes majNeuf{0%{background:#7ee35a;box-shadow:0 0 0 4px #7ee35a}100%{background:#ffe14a;box-shadow:none}}
 @keyframes majFond{0%{background:#fff8c8}100%{background:transparent}}
+
+/* aller se coucher : bouton en bas à droite, puis fondu au noir */
+#bDodo{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:3;font:24px VT323,monospace;min-height:56px;padding:0 20px;color:#ffd36b;background:#2a1630e6;border-color:#7a5a8a;box-shadow:0 0 18px #ffd36b44;animation:dodo 2.6s ease-in-out infinite}
+#bDodo[hidden]{display:none}
+@keyframes dodo{50%{box-shadow:0 0 30px #ffd36b88}}
+body.dodo #aide{right:240px}
+#voileNuit{position:fixed;inset:0;z-index:20;background:#000;opacity:0;transition:opacity 1.6s ease-in;display:grid;place-items:center;pointer-events:none}
+#voileNuit[hidden]{display:none}#voileNuit.noir{opacity:1;pointer-events:auto}
+#voileNuit p{font:28px/1.4 VT323,monospace;color:#e9dfc8;text-align:center;opacity:0;transition:opacity 1.2s;margin:0 24px}
+#voileNuit.texte p{opacity:.85}
+@media (max-width:600px){body.dodo #aide{right:16px;bottom:84px}}

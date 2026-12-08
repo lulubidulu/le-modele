@@ -2,7 +2,8 @@
 
 Serious game de sciences et de maths (three.js, HTML).
 
-- `index.html` : la page du bureau (mode jour).
+- `index.html` : la page du bureau (mode jour). Quand le grimoire ne glitche plus et que les News ont été lues, le bouton « Aller se coucher » (en bas à droite) mène à la nuit.
+- `nuit.html` : écran provisoire de la nuit (à remplacer par la ferme 3D).
 - `css/` : les styles.
 - `js/` : le code (`bureau.js` : scène 3D, calculatrice, grimoire, ordinateur, FdB ; `alteration.js` : datamosh, fonte et symboles objet par objet).
 - `data/` : les textes du jeu, modifiables sans toucher au code (`fdb.js` : contacts, photos, messages de FdB ; `alterations.js` : altérations de chaque objet et leurs liens avec les données du jeu, réglables dans la régie, onglet « Altérations » ; `pages-glitch.js` : pages glitchées du grimoire, qui apparaissent quand on lit un article des News et se figent quand elles deviennent vraies).

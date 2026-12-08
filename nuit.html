@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Modèle — la nuit</title>
+<meta name="claude:search" content="Écran de passage à la nuit du serious game Le Modèle : ciel prune, étoiles, glyphe dorée qui s'allume ; le monde de la nuit est à venir, un bouton ramène au bureau.">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Écran provisoire du monde de la nuit : il sera remplacé par la ferme 3D (l'idle). */
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:VT323,monospace;color:#ffe9a8}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+main{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;opacity:0;animation:monte 3s 1s ease-out forwards}
+@keyframes monte{to{opacity:1}}
+svg{width:min(34vw,180px);filter:drop-shadow(0 0 14px #ffd36b)}
+svg g{stroke-dasharray:420;stroke-dashoffset:420;animation:trace 4s 1.4s ease-in-out forwards}
+@keyframes trace{to{stroke-dashoffset:0}}
+h1{font-size:clamp(34px,7vw,56px);margin:0;font-weight:400;color:#ffd36b}
+p{font-size:22px;margin:0;color:#b8f26a;opacity:.8}
+button{margin-top:18px;font:22px VT323,monospace;color:#ffe9a8;background:#2a1630;border:1px solid #7a5a8a;border-radius:12px;min-height:52px;padding:0 20px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}main{opacity:1}svg g{stroke-dashoffset:0}}
+</style></head><body>
+<canvas id="ciel" aria-hidden="true"></canvas>
+<main>
+ <svg viewBox="0 0 100 100" role="img" aria-label="La glyphe"><g fill="none" stroke="#ffd36b" stroke-width="2.5"><circle cx="50" cy="50" r="38"/><path d="M50 12 83 69H17Z"/><circle cx="50" cy="50" r="9"/><path d="M50 2v8M50 90v8M2 50h8M90 50h8"/></g></svg>
+ <h1 id="titre">Nuit 1</h1>
+ <p>Le Modèle s’ouvre… (le monde de la nuit arrive bientôt)</p>
+ <button id="reveil">Se réveiller au bureau</button>
+</main>
+<script>
+const n=+new URLSearchParams(location.search).get('n')||1;
+document.getElementById('titre').textContent='Nuit '+n;
+document.getElementById('reveil').onclick=()=>{location.href='index.html';};
+// ciel prune et étoiles qui scintillent
+const c=document.getElementById('ciel'),x=c.getContext('2d');let W,H,E=[];
+function taille(){W=c.width=innerWidth;H=c.height=innerHeight;E=Array.from({length:Math.round(W*H/6000)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,p:Math.random()*6}));}
+addEventListener('resize',taille);taille();
+const t0=performance.now();
+(function dessine(t){const a=Math.min(1,(t-t0)/3000);
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2a1630');g.addColorStop(1,'#0e0812');
+ x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,W,H);x.globalAlpha=a;x.fillStyle=g;x.fillRect(0,0,W,H);
+ for(const s of E){x.globalAlpha=a*(.45+.55*Math.sin(t/700+s.p)**2);x.fillStyle='#ffe9a8';x.fillRect(s.x,s.y,s.r,s.r);}
+ requestAnimationFrame(dessine);})(t0);
+</script>
+</body></html>
