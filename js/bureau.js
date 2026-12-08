@@ -720,8 +720,9 @@ function deforme(g,th,b,y0,flR=.0125,flL=.0125){const L=CFG.livre,W=L.W,H=L.H,p=
  p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();}
 /* t = 0 : feuillet à droite ; t = 1 : à gauche. Angle θ en cosinus adouci, courbure en sinus (maximale à mi-course). */
 function pose(i,t){const L=CFG.livre,g0=L.bombe,e=(1-Math.cos(Math.PI*t))/2,n=L.n;
- const th=g0+(Math.PI-2*g0)*e,b=2*g0*(1-2*e)+L.curl*Math.sin(Math.PI*t),yR=.012+(n-1-i)*L.ep,yL=.012+i*L.ep;
- const k=livreK,flR=.0125+Math.max(0,n-Math.max(i+1,k))*L.ep,flL=.0125+Math.min(i,k)*L.ep;
+ // B : hauteur du feuillet du dessous, un peu au-dessus des pages de garde (y = .0125) ; à égalité, les deux surfaces se disputaient l'affichage (scintillement)
+ const B=.0125+.0015,th=g0+(Math.PI-2*g0)*e,b=2*g0*(1-2*e)+L.curl*Math.sin(Math.PI*t),yR=B+(n-1-i)*L.ep,yL=B+i*L.ep;
+ const k=livreK,flR=B+Math.max(0,n-Math.max(i+1,k))*L.ep,flL=B+Math.min(i,k)*L.ep;
  deforme(feuillets[i].geometry,th,b,yR+(yL-yR)*e+.02*Math.sin(Math.PI*t),flR,flL);}
 function poseTout(){feuillets.forEach((_,i)=>pose(i,i<livreK?1:0));majPages();}
 function construisLivre(gr){const L=CFG.livre,C=CFG.col,W=L.W,H=L.H;livreK=Math.min(livreK,L.n);feuillets=[];pagesMesh=[];anim=null;
