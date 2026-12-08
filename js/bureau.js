@@ -650,10 +650,16 @@ function resetJeuFace(id){const L=JLv();L.pages[id]=clone(face(id).els);L.trous[
 function varsDef(){return (CFG.livre.vars||'').split('\n').map(l=>{const m=l.match(/^\s*([\p{L}_][\p{L}\d_]*)\s*=\s*([^:]*)(?::(.*))?$/u);return m&&{nom:m[1],def:m[2].trim(),label:(m[3]||'').trim()};}).filter(Boolean);}
 function valVar(n){const L=JLv();if(n in L.vars)return L.vars[n];const d=varsDef().find(v=>v.nom===n);const v=d?parseFloat(d.def.replace(',','.')):NaN;return isNaN(v)?undefined:v;}
 const fmt=v=>String(+(+v).toFixed(6)).replace('.',',');
-function evalue(src,scope){const s=String(src).replace(/−/g,'-').replace(/×/g,'*').replace(/÷/g,'/').replace(/,/g,'.').trim();if(!s)return null;
+/* nombres écrits en lettres : « quatre » → 4, « vingt-trois » → 23, « quatre-vingt-dix » → 90, « deux cents » → 200 */
+const MOTS_N={zero:0,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,vingts:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100,cents:100,mille:1000};
+const sansAccent=m=>m.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function nombreEnLettres(txt){const P=sansAccent(txt).split(/[-\s]+/).filter(p=>p&&p!=='et');if(!P.length||!P.every(p=>p in MOTS_N))return undefined;
+ let total=0,cur=0;for(const p of P){const v=MOTS_N[p];if(v===100)cur=(cur||1)*100;else if(v===1000){total+=(cur||1)*1000;cur=0;}else if(v===20&&cur%100===4)cur+=76;else cur+=v;}return total+cur;}
+function evalue(src,scope){const s=String(src).replace(/[\p{L}]+(?:(?:-|\s+)[\p{L}]+)+/gu,m=>{const v=nombreEnLettres(m);return v===undefined?m:String(v);})
+  .replace(/−/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/,/g,'.').trim();if(!s)return null;
  const tk=[];let i=0;while(i<s.length){const c=s[i];if(/\s/.test(c)){i++;continue;}
   if(/[\d.]/.test(c)){let j=i;while(j<s.length&&/[\d.]/.test(s[j]))j++;const n=parseFloat(s.slice(i,j));if(isNaN(n))return null;tk.push({n});i=j;continue;}
-  if(/\p{L}/u.test(c)){let j=i;while(j<s.length&&/[\p{L}\d_]/u.test(s[j]))j++;const nm=s.slice(i,j),v=scope&&nm in scope?scope[nm]:valVar(nm);if(v===undefined||v===null||isNaN(v))return null;tk.push({n:v});i=j;continue;}
+  if(/\p{L}/u.test(c)){let j=i;while(j<s.length&&/[\p{L}\d_]/u.test(s[j]))j++;const nm=s.slice(i,j),v=scope&&nm in scope?scope[nm]:valVar(nm)??nombreEnLettres(nm);if(v===undefined||v===null||isNaN(v))return null;tk.push({n:v});i=j;continue;}
   if('+-*/^()'.includes(c)){tk.push({o:c});i++;continue;}return null;}
  const t=[];for(const k of tk){const p=t[t.length-1];if(p&&(p.n!==undefined||p.o===')')&&(k.n!==undefined||k.o==='('))t.push({o:'*'});t.push(k);}
  let p=0;const pk=()=>t[p]&&t[p].o;
@@ -665,7 +671,7 @@ function evalue(src,scope){const s=String(src).replace(/−/g,'-').replace(/×/g
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\p{L}\p{N}+\-*/=. ]/gu,'').replace(/\s+/g,' ').trim().replace(/\.$/,'');
 const synGroupes=()=>(CFG.livre.syn||'').split('\n').map(l=>l.split(',').map(norm).filter(Boolean)).filter(g=>g.length>1);
 function accepte(z,el){const acc=(z.accepte||'').split(';').map(a=>a.trim()).filter(Boolean);if(!acc.length)return true;
- if(el.k==='img')return acc.some(a=>norm(a)==='image');
+ if(el.k==='img'&&(!el.t||acc.some(a=>norm(a)==='image')))return acc.some(a=>norm(a)==='image'); // un morceau découpé qui contient du texte vaut ce texte
  const tx=el.t||'',v=evalue(tx),nt=norm(tx),G=synGroupes();
  return acc.some(a=>{const va=evalue(a);if(va!==null&&v!==null)return Math.abs(va-v)<1e-9;const na=norm(a);return na===nt||G.some(g=>g.includes(na)&&g.includes(nt));});}
 
@@ -982,6 +988,10 @@ addEventListener('pointercancel',()=>{if(hold){remet(hold);hold=null;lacheFantom
 $('#invL').addEventListener('pointerdown',e=>{const it=e.target.closest('[data-inv]');if(it)invPd={id:it.dataset.inv,x:e.clientX,y:e.clientY};});
 function rendInv(){const L=JLv();$('#invL').innerHTML=L.inv.length?L.inv.map(el=>`<div class="it" data-inv="${el.id}">${el.k==='img'?`<img src="${esc(image(el.src)?.src||'')}" alt="">`:esc(el.k==='sym'?el.t+(valVar(el.t)!==undefined?' = '+fmt(valVar(el.t)):''):el.t)}</div>`).join(''):'<span class="vide">Glisse ici un mot ou un morceau décollé.</span>';}
 function majTout(){verifieGlitchs();for(const id in TEXF)drawFace(id);rendInv();clearTimeout(tJ);tJ=setTimeout(sauveJeu,300);}
+/* texte d'un morceau découpé : on lit ce qu'il contient comme sur la page, ligne par ligne puis de gauche à droite
+   (deux morceaux sont sur la même ligne si leurs hauteurs diffèrent de moins de 14 pixels) */
+function ordreLecture(lus){const L=[];for(const m of [...lus].sort((a,b)=>a[1]-b[1])){const l=L.find(l=>Math.abs(l.y-m[1])<14);if(l){l.m.push(m);l.y=(l.y+m[1])/2;}else L.push({y:m[1],m:[m]});}
+ return L.sort((a,b)=>a.y-b.y).map(l=>l.m.sort((a,b)=>a[0]-b[0]).map(m=>m[2]).join(' ')).join(' ');}
 function finCoupe(){const c=coupeVue;coupeVue=null;if(!c)return;const id=c.face;let sx,sy,sw,sh;
  if(c.mode==='libre'){if(c.pts.length<4){drawFace(id);return;}const X=c.pts.map(p=>p[0]),Y=c.pts.map(p=>p[1]);sx=Math.floor(Math.min(...X));sy=Math.floor(Math.min(...Y));sw=Math.ceil(Math.max(...X))-sx;sh=Math.ceil(Math.max(...Y))-sy;}
  else [sx,sy,sw,sh]=rectC(c).map(Math.round);
@@ -990,12 +1000,12 @@ function finCoupe(){const c=coupeVue;coupeVue=null;if(!c)return;const id=c.face;
  if(c.mode==='libre'){x2.beginPath();c.pts.forEach(([a,b],i)=>i?x2.lineTo(a-sx,b-sy):x2.moveTo(a-sx,b-sy));x2.closePath();x2.clip();}
  selMots=null;drawFace(id);x2.drawImage(TEXF[id].userData.c,sx,sy,sw,sh,0,0,sw,sh);
  const dedans=(px,py)=>{if(c.mode!=='libre')return px>=sx&&px<=sx+sw&&py>=sy&&py<=sy+sh;let o=false;const P=c.pts;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>py)!==(yj>py)&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)o=!o;}return o;};
- const motsPris=[],arr=pageEls(id),aPage=(el,lx,ly)=>{const r=el.rot||0;return [el.x*PW+lx*Math.cos(r)-ly*Math.sin(r),el.y*PH+lx*Math.sin(r)+ly*Math.cos(r)];};
+ const lus=[],arr=pageEls(id),aPage=(el,lx,ly)=>{const r=el.rot||0;return [el.x*PW+lx*Math.cos(r)-ly*Math.sin(r),el.y*PH+lx*Math.sin(r)+ly*Math.cos(r)];};
  for(let k=arr.length-1;k>=0;k--){const el=arr[k],B=BOX.get(el);if(!B||el.k==='zone'||el.k==='vars'||el.fixe)continue;
-  if(el.k==='txt'){const pris=B.mots.filter(([i,a,b,c2,d])=>dedans(...aPage(el,(a+b)/2,(c2+d)/2))).map(m=>m[0]);if(pris.length){const mt=el.t.split(' ');motsPris.unshift(...pris.sort((a,b)=>a-b).map(i=>mt[i]));el.cache=[...(el.cache||[]),...pris];if(el.cache.length>=el.t.split(' ').length)arr.splice(k,1);}}
-  else if(dedans(el.x*PW,el.y*PH))arr.splice(k,1);}
+  if(el.k==='txt'){const pris=B.mots.filter(([i,a,b,c2,d])=>dedans(...aPage(el,(a+b)/2,(c2+d)/2))).map(m=>m[0]);if(pris.length){const mt=el.t.split(' ');B.mots.forEach(([i,a,b,c2,d])=>{if(pris.includes(i))lus.push([...aPage(el,(a+b)/2,(c2+d)/2),mt[i]]);});el.cache=[...(el.cache||[]),...pris];if(el.cache.length>=el.t.split(' ').length)arr.splice(k,1);}}
+  else if(dedans(el.x*PW,el.y*PH)){if(el.t)lus.push([el.x*PW,el.y*PH,String(el.t)]);arr.splice(k,1);}}
  const L=JLv();(L.trous[id]=L.trous[id]||[]).push(c.mode==='libre'?{p:c.pts.map(([a,b])=>[Math.round(a),Math.round(b)])}:[sx,sy,sw,sh]);dessineBg(id);
- pageEls(id).push({id:nid(),k:'img',orig:face(id).type,t:motsPris.join(' '),src:cv2.toDataURL('image/png'),x:+((sx+sw/2)/PW).toFixed(3),y:+((sy+sh/2)/PH-.012).toFixed(3),w:+(sw/PW).toFixed(3)});
+ pageEls(id).push({id:nid(),k:'img',orig:face(id).type,t:ordreLecture(lus),src:cv2.toDataURL('image/png'),x:+((sx+sw/2)/PW).toFixed(3),y:+((sy+sh/2)/PH-.012).toFixed(3),w:+(sw/PW).toFixed(3)});
  clic(1900);setTimeout(()=>clic(1700),70);clic(420);toast('Un morceau de page se décolle.');majTout();}
 function demandeVal(nom){const v=valVar(nom);$('#popL').textContent=`Valeur de ${nom}`;$('#popI').value=v===undefined?'':fmt(v);$('#pvPop').hidden=false;$('#popI').focus();$('#pvPop').dataset.nom=nom;}
 function valide(){const nom=$('#pvPop').dataset.nom,t=$('#popI').value.trim(),L=JLv();if(t==='')delete L.vars[nom];else{const v=evalue(t);if(v===null){$('#popI').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:200});return;}L.vars[nom]=v;}
