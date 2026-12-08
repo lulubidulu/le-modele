@@ -625,11 +625,11 @@ function cleGlitch(id){const m=/^(\d+)([rv])$/.exec(id);if(!m)return null;const 
 function faceDe(k){const i=ajouts().indexOf(k);return i<0?null:(CFG.livre.n+i)+'r';}
 function faceGlitch(id){const c=cleGlitch(id);if(!c)return null;const cle=c.k+c.cote;if(GLF[cle])return GLF[cle];
  const d=GP[c.k][c.cote==='r'?'recto':'verso']||{},f=faceDef('glitch');f.type=d.type||(c.cote==='r'?'vide':'lignes');f.glitch=c;
- const titre=T(d.titre||'',.5,.1,.075,.85);titre.fixe=true;
+ const titre=T(d.titre||'',.5,.1,.075,.85);   // tout est modifiable, titre compris (règle du grimoire : on peut tout changer)
  f.els=[titre,...(d.els||[]).map(e=>{
   if(e.enclos)return {id:nid(),k:'enclos',fil:e.fil||100,a:e.a||10,x:e.x,y:e.y,fixe:true};
   if(e.slot){const z=Z(e.x,e.y,e.w||.2,e.h||.075,'','?');z.slot=e.slot;z.ment=!!e.ment;z.rempli=T(String(e.val),0,0,e.fs||.06);return z;}
-  const t=T(e.t,e.x,e.y,e.fs||.05,e.w||0);if(!e.libre)t.fixe=true;return t;})];
+  return T(e.t,e.x,e.y,e.fs||.05,e.w||0);})];
  return GLF[cle]=f;}
 /* valeur d'un morceau : « 80 », « 56 − 11,2 », « 24 = 56 » → 56, « 80÷10 = » → 8, « x » → valeur de x ; signes −, % et € ignorés */
 function valeurPiece(el){let s=String(el?.t??'');if(s.includes('=')){const P=s.split('=').map(p=>p.trim()).filter(Boolean);s=P[P.length-1]||'';}
@@ -637,6 +637,8 @@ function valeurPiece(el){let s=String(el?.t??'');if(s.includes('=')){const P=s.s
 /* la page est-elle vraie ? renvoie le contenu des cases, ou null */
 function pageVraie(k){const id=faceDe(k),P=GP[k];if(!id||!P)return null;const sc={},txt={};
  for(const z of pageEls(id)){if(z.k!=='zone'||!z.slot)continue;if(!z.rempli)return null;txt[z.slot]=String(z.rempli.t??'');sc[z.slot]=valeurPiece(z.rempli);}
+ /* règle du grimoire : on peut tout changer, énoncé compris. Une page où toutes les cases valent 0 (« 0 », « zéro »…) n'affirme plus rien : elle est vraie */
+ const V=Object.values(sc);if(V.length&&V.every(v=>v===0))return {sc,txt,cas:'zero'};
  for(const n in (P.mots||{}))if(!P.mots[n].map(norm).includes(norm(txt[n]||'')))return null;
  const vrai=eq=>{const [a,b]=eq.split('='),va=evalue(a,sc),vb=evalue(b,sc);return va!==null&&vb!==null&&Math.abs(va-vb)<=(P.tol??.001)*Math.max(1,Math.abs(vb));};
  if(!(P.egal||[]).every(vrai))return null;
@@ -644,7 +646,7 @@ function pageVraie(k){const id=faceDe(k),P=GP[k];if(!id||!P)return null;const sc
  return {sc,txt,cas};}
 function verifieGlitchs(){for(const k of ajouts()){if(resolu(k))continue;const r=pageVraie(k);if(r)stabilise(k,r);}}
 function stabilise(k,r){GE()[k]={ok:true,txt:r.txt,sc:r.sc,cas:r.cas};
- for(const z of pageEls(faceDe(k)))if(z.k==='zone'&&z.slot){z.fige=true;z.ok=true;if(z.rempli)z.rempli.fixe=true;}
+ for(const z of pageEls(faceDe(k))){if(z.k==='zone'&&z.slot){z.fige=true;z.ok=true;if(z.rempli)z.rempli.fixe=true;}else if(z.k==='txt')z.fixe=true;}   // page vraie : tout se fige
  sauveJeu();toast('La page se stabilise… et la réalité suit.');[880,1320,1760,2640].forEach((f,i)=>setTimeout(()=>clic(f),i*110));
  signaleOrdi();
  if(jourJ()===1&&GPj().every(resolu))setTimeout(()=>toast('Une nouvelle édition est apparue sur Hélio!…'),2600);}
@@ -682,7 +684,11 @@ function glitchTick(dt){tGl+=dt;let n=0;for(const k of ajouts())if(!resolu(k))n+
  ALT.pousse('grim','datamosh',modeLivre||modeTicket?0:.18*n);ALT.pousse('grim','symboles',modeLivre||modeTicket?0:.12*n);
  if(tGl<.11)return;tGl=0;for(const k of ajouts()){if(resolu(k))continue;const id=faceDe(k);if(TEXF[id])drawFace(id);}}
 function JLv(){if(!JEU.livre)JEU.livre={pages:{},inv:[],vars:{},trous:{}};return JEU.livre;}
-function pageEls(id){const L=JLv();return L.pages[id]||(L.pages[id]=clone(face(id).els));}
+const slotsDe=els=>els.filter(e=>e.k==='zone'&&e.slot).map(e=>e.slot).sort().join();
+function pageEls(id){const L=JLv();let e=L.pages[id];const c=e&&cleGlitch(id);
+ /* page glitchée pas encore corrigée : si ses cases ont changé dans data/pages-glitch.js, on la recharge ; sinon on décolle l'énoncé (tout est modifiable) */
+ if(c&&!resolu(c.k)){if(slotsDe(e)!==slotsDe(face(id).els))e=null;else for(const x of e)if(x.k==='txt')delete x.fixe;}
+ return e||(L.pages[id]=clone(face(id).els));}
 const auteur=()=>atelierOuvert()&&modeLivre;
 function elsVisibles(id){return auteur()?face(id).els:pageEls(id);}
 function resetJeuFace(id){const L=JLv();L.pages[id]=clone(face(id).els);L.trous[id]=[];dessineBg(id);drawFace(id);sauveJeu();}
