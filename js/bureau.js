@@ -694,8 +694,8 @@ function dessineBg(id){const c=BG[id];if(!c){canvasBg(id);return;}const x=c.getC
  CONTENU[f.type]?.(x,f,id);x.restore();x.globalAlpha=1;
  if(/^\d/.test(id)){const n=parseInt(id)*2+(dos?2:1);x.fillStyle=f.encre;x.font='18px "IM Fell English",Georgia,serif';x.textAlign='center';x.fillText('— '+n+' —',W/2,H-24);}
  }
- for(const tr of (JLv().trous[id]||[])){x.fillStyle=id==='tk'?'#f6f3ea':f.fond;x.strokeStyle='rgba(60,35,15,.35)';x.lineWidth=2;x.setLineDash([3,2]);
-  if(Array.isArray(tr)){const [sx,sy,sw,sh]=tr;x.fillRect(sx,sy,sw,sh);x.strokeRect(sx+1,sy+1,sw-2,sh-2);}else{x.beginPath();tr.p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill();x.stroke();}x.setLineDash([]);}}
+ for(const tr of (JLv().trous[id]||[])){x.fillStyle=id==='tk'?'#f6f3ea':f.fond;
+  if(Array.isArray(tr)){const [sx,sy,sw,sh]=tr;x.fillRect(sx,sy,sw,sh);}else{x.beginPath();tr.p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill();}}}
 const BOX=new WeakMap();let coupeVue=null;
 const rectC=c=>[Math.min(c.x0,c.x1),Math.min(c.y0,c.y1),Math.abs(c.x1-c.x0),Math.abs(c.y1-c.y0)];
 function drawFace(id){const t=TEXF[id];if(!t)return;const x=t.userData.c.getContext('2d');x.drawImage(canvasBg(id),0,0);const f=face(id);
@@ -721,7 +721,7 @@ function peintEl(x,el,encre,cx,cy){x.save();x.translate(cx,cy);x.rotate(el.rot||
  else if(el.k==='sym'){x.font=`italic 700 ${fs}px "IM Fell English",Georgia,serif`;x.fillText(el.t,0,0);B.hw=Math.max(x.measureText(el.t).width/2,fs*.3);B.hh=fs*.6;const v=valVar(el.t);
   if(v!==undefined){x.font=`600 ${fs*.4}px Inter,sans-serif`;x.fillStyle='#2459a8';x.fillText('= '+fmt(v),0,fs*.72);B.hh=fs*.95;}}
  else if(el.k==='img'){const im=image(el.src),w=el.w*PW;let h=w*.6;if(im&&im.naturalWidth){h=w*im.naturalHeight/im.naturalWidth;x.drawImage(im,-w/2,-h/2,w,h);}B.hw=w/2;B.hh=h/2;}
- else if(el.k==='zone'){const w=el.w*PW,h=el.h*PH;B.hw=w/2;B.hh=h/2;x.globalAlpha=.55;x.setLineDash([6,5]);x.lineWidth=2;x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([]);x.globalAlpha=1;
+ else if(el.k==='zone'){const w=el.w*PW,h=el.h*PH;B.hw=w/2;B.hh=h/2;if(auteur()){x.globalAlpha=.55;x.setLineDash([6,5]);x.lineWidth=2;x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([]);x.globalAlpha=1;} // cadre visible seulement dans l'atelier
   if(el.rempli){if(el.ok){x.shadowColor='#ffd36b';x.shadowBlur=16;}peintEl(x,el.rempli,encre,0,0);x.shadowBlur=0;}
   else if(el.indice){x.globalAlpha=.4;x.font=`italic ${h*.5}px "IM Fell English",serif`;x.fillText(el.indice,0,0);x.globalAlpha=1;}
   if(auteur()){x.font='600 12px Inter,sans-serif';x.fillStyle='#a83a2e';x.fillText(el.accepte||'accepte tout',0,h/2+10,PW*.9);}}
