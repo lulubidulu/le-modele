@@ -91,10 +91,15 @@ function drawFond(x,w,h,t,type){
   const r=x.createRadialGradient(cx,cy,0,cx,cy,h*.35);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,w,h);
   for(let i=0;i<14;i++){const bx=((i*97+t*18*(1+i%3))%(w+40))-20,by=h-((t*22*(1+i%2)+i*53)%(h+30)),br=h*(.025+(i%4)*.012);
    const g=x.createRadialGradient(bx-br*.3,by-br*.3,1,bx,by,br);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.4,`hsla(${(i*40+t*60)%360},90%,70%,.35)`);g.addColorStop(1,'rgba(255,255,255,.15)');x.fillStyle=g;x.beginPath();x.arc(bx,by,br,0,7);x.fill();}
-  const px=Math.max(2,Math.round(w/70)),L=BALEINE[0].length*px,bx=((t*w*.09)%(w+L*2))-L,by=cy-px*4+Math.sin(t*2)*h*.05;
-  for(let k=0;k<6;k++){x.fillStyle=`hsl(${(t*120+k*50)%360} 100% 70%)`;x.fillRect(bx-k*px*2.2-px*2,by+px*(3+Math.sin(t*6+k)*1.5),px*1.4,px*1.4);}
-  BALEINE.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='.')return;x.fillStyle={X:'#2459a8',W:'#e9f6ff',T:'#1d4688',O:'#ffffff'}[ch];x.fillRect(bx+i*px,by+j*px,px,px);}));
-  x.fillStyle='#111';x.fillRect(bx+3*px+px*.25,by+3*px+px*.25,px*.5,px*.5);}
+  // baleine tournée vers la droite (sens de la nage), calée sur une grille de pixels entiers
+  const px=Math.max(2,Math.round(w/70)),n=BALEINE[0].length,L=n*px,tr=12*px*2,
+   bx=Math.round((((t*w*.09)%(w+L+tr*2))-L)/px)*px,by=Math.round((cy-px*4+Math.sin(t*2)*h*.05)/px)*px;
+  // arc-en-ciel épais et continu derrière la queue : 6 bandes d'un pixel, segments collés qui ondulent
+  const ARC=['#ff3b3b','#ff9a1f','#ffe14a','#4fdc4a','#3fa9ff','#9a5cff'];
+  for(let k=0;k<12;k++){const sx=bx-(k+1)*px*2,sy=by+px+Math.round(Math.sin(t*6-k*.9))*px;
+   ARC.forEach((c,j)=>{x.fillStyle=c;x.fillRect(sx,sy+j*px,px*2,px);});}
+  BALEINE.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='.')return;x.fillStyle={X:'#2459a8',W:'#e9f6ff',T:'#1d4688',O:'#ffffff'}[ch];x.fillRect(bx+(n-1-i)*px,by+j*px,px,px);}));
+  x.fillStyle='#111';x.fillRect(bx+(n-4)*px+Math.round(px*.25),by+3*px+Math.round(px*.25),Math.max(1,Math.round(px*.5)),Math.max(1,Math.round(px*.5)));}
 }
 const ecranT=toile(320,240,()=>{});
 function dessineEcran(){const c=ecranT.userData.c,x=c.getContext('2d');drawFond(x,320,240,performance.now()/1000,JOUEUR.fond);
