@@ -6,6 +6,7 @@ Serious game de sciences et de maths (three.js, HTML).
 - `nuit.html` : écran provisoire de la nuit (à remplacer par la ferme 3D).
 - `css/` : les styles.
 - `js/` : le code (`bureau.js` : scène 3D, calculatrice, grimoire, ordinateur, FdB ; `alteration.js` : datamosh, fonte et symboles objet par objet).
+- `?jour=2` à la fin de l’adresse : commencer directement au jour 2 (test).
 - `data/` : les textes du jeu, modifiables sans toucher au code (`fdb.js` : contacts, photos, messages de FdB ; `alterations.js` : altérations de chaque objet et leurs liens avec les données du jeu, réglables dans la régie, onglet « Altérations » ; `pages-glitch.js` : pages glitchées du grimoire, qui apparaissent quand on lit un article des News et se figent quand elles deviennent vraies).
 - `images/` : photos, avatars, textures.
 

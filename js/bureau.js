@@ -405,31 +405,42 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&ordiOuvert){if(!$('#fen').hi
 function ouvreApp(a){document.querySelectorAll('.fdb-pop').forEach(p=>p.remove());appli=a;$('#fen').hidden=false;$('#ft').textContent={news:'Hélio! — Internet Explorateur',perso:'Paramètres',work:"Messagerie de L'Écho de Vauclère",fdb:'FdB — facedebook'}[a];
  $('#fc').innerHTML=a==='news'?appNews():a==='perso'?appPerso():a==='fdb'?appFdb():appWork();$('#fc').scrollTop=0;clic(990);if(a==='news'&&JEU.newsNeuf){JEU.newsNeuf=false;sauveJeu();majPastille();}if(a==='work')branchWork();if(a==='fdb')branchFdb();if(a==='perso')branchPerso();}
 
-/* --- News : portail d'actus du jour 1 --- */
-const ARTS=[
+/* --- News : portail d'actus, un jeu d'articles par jour --- */
+const ARTS_J={1:[
  {c:'Ville',t:'Brouillard persistant sur Vauclère : la préfecture « ne s’explique pas »',x:'Pour le quatrième soir de suite, une brume épaisse recouvre les quais. Les météorologues parlent d’une inversion de température ; les habitants, eux, disent que les lampadaires « n’éclairent plus pareil ».'},
  {c:'Commerce',t:'Soldes : la Mercerie Dorée promet « −50 % » sur tout le magasin',x:'Le commerce historique de la rue des Fileuses annonce −30 % sur l’étiquette puis −20 % en caisse. Une lectrice de L’Écho conteste le total affiché sur la vitrine.'},
  {c:'Ville',t:'Sondage : 62 % des habitants favorables au parking du quai',x:'La mairie a diffusé ce matin un communiqué chiffré. L’Écho de Vauclère vérifie la méthode avant publication.'},
  {c:'Médias',t:'L’Écho de Vauclère cherche toujours ses lecteurs',x:'Le petit journal local a perdu la moitié de ses abonnés en deux ans. Sa rédactrice en chef, Hélène Ardent, mise sur « des chiffres vérifiés, un par un ».'}
-];
+],2:[
+ {c:'Ville',t:'Cinquième soir de brouillard : les quais déserts',x:'La brume n’a pas quitté Vauclère. Des promeneurs affirment avoir vu, cette nuit, « une lumière verte » au-dessus du quai des Tanneurs.'},
+ {c:'Ville',t:'Jardin partagé du quai : « on ne pouvait pas faire mieux »',x:'La mairie a posé 100 m de grillage pour clôturer le nouveau jardin partagé du quai des Tanneurs : 10 m sur 40 m, soit 400 m². « Avec ce grillage, impossible de faire plus grand », assure l’adjoint aux espaces verts.'},
+ {c:'Commerce',t:'La Mercerie Dorée a repeint sa vitrine',x:'Après l’article de L’Écho, le commerce de la rue des Fileuses affiche désormais le bon total de ses soldes. La gérante dit « ne pas comprendre ce qui s’est passé cette nuit-là ».'},
+ {c:'Médias',t:'L’Écho de Vauclère : 40 nouveaux abonnés en une journée',x:'Hélène Ardent n’en revient pas : « Les gens veulent des chiffres justes. Continuons. »'}
+]};
+const ARTS=()=>ARTS_J[jourJ()]||[];
+const DATES={1:'lundi 3 mars',2:'mardi 4 mars'};
+const ASIDE={1:{chiffre:['0,56','Ce qu’il reste d’un prix après −44 %.'],horo:'Aujourd’hui, regardez une lampe sous un autre angle.',meteo:'Brouillard · 7 °C<br>Visibilité : 40 m<br><small>Demain : brouillard</small>'},
+ 2:{chiffre:['100 m','De grillage, posés hier sur le quai.'],horo:'Aujourd’hui, un carré vaut mieux qu’un long discours.',meteo:'Brouillard · 6 °C<br>Visibilité : 30 m<br><small>Demain : brouillard</small>'}};
 const GLYPHE=`<svg class="glyphe" viewBox="0 0 100 100" id="glyphe" role="img" aria-label="Glyphe griffonnée"><g fill="none" stroke="#a83a2e" stroke-width="3"><circle cx="50" cy="50" r="38"/><path d="M50 12 83 69H17Z"/><circle cx="50" cy="50" r="9"/><path d="M50 2v8M50 90v8M2 50h8M90 50h8"/></g></svg>`;
 /* une mission faite = une mission de la messagerie ou une page du grimoire stabilisée */
 function missionsFaites(){return MISSIONS.filter(m=>JEU.m[m.id]).length+Object.keys(GP).filter(resolu).length;}
+/* ce que dit l'article corrigé : il peut dépendre de la solution trouvée (cas) */
+function apresDe(k,r){const A=GP[k].apres;let c=r&&r.cas&&A[r.cas];if(typeof c==='string')c=A[c];return c&&c.t?c:A;}
 /* article corrigé : {nom} remplacé par le contenu de la case de la page ; {nom:2} = avec 2 chiffres après la virgule */
 function remplit(tpl,r){return tpl.replace(/\{(\w+)(?::(\d))?\}/g,(_,n,d)=>Number.isFinite(r.sc?.[n])?(d?r.sc[n].toFixed(+d).replace('.',','):fmt(r.sc[n])):esc(r.txt?.[n]??''));}
-function articleHTML(a,i){const k=Object.keys(GP).find(k=>GP[k].art===i),r=k&&GE()[k];
+function articleHTML(a,i){const k=pageDuJour(i),r=k&&GE()[k],A=r&&apresDe(k,r);
  if(!r||!r.ok)return `<div class="art"><small>${a.c}</small><button data-art="${i}">${a.t}</button><p hidden id="art${i}">${a.x}</p></div>`;
  const M=JEU.majVues||(JEU.majVues={}),neuf=!M[k];M[k]=true;sauveJeu();
- return `<div class="art maj ${neuf?'neuf':''}"><small>${a.c} <b class="badge">MIS À JOUR</b></small><button data-art="${i}">${remplit(GP[k].apres.t,r)}</button><p id="art${i}">${remplit(GP[k].apres.x,r)}</p></div>`;}
-function appNews(){const fini=Object.keys(GP).length>0&&Object.keys(GP).every(resolu);
+ return `<div class="art maj ${neuf?'neuf':''}"><small>${a.c} <b class="badge">MIS À JOUR</b></small><button data-art="${i}">${remplit(A.t,r)}</button><p id="art${i}">${remplit(A.x,r)}</p></div>`;}
+function appNews(){const j=jourJ(),G=GPj(),fini=j===1&&G.length>0&&G.every(resolu),S=ASIDE[j]||ASIDE[1];
  return `<div class="helio"><header><span class="logo">Hélio<i>!</i></span><form class="cherche" onsubmit="return false"><input placeholder="Rechercher sur le Web" aria-label="Recherche"><button>Chercher</button></form></header>
- <div class="hg"><main><h2>À la une · lundi 3 mars</h2>
+ <div class="hg"><main><h2>À la une · ${DATES[j]||''}</h2>
  ${fini?`<div class="futur">${GLYPHE}<small>Archives de L’Écho · édition du <b>lundi 10 mars</b></small><h3 style="margin:4px 0">La Mercerie Dorée ferme après l’article de L’Écho</h3><p>« Notre pigiste avait raison : le −50 % n’a jamais existé. » Le magasin baisse le rideau, sept jours après la publication…</p><p><i>Cette édition n’est pas encore parue.</i></p></div>`:''}
- ${ARTS.map(articleHTML).join('')}
+ ${ARTS().map(articleHTML).join('')}
  </main><aside>
- <div class="box"><h3>Météo à Vauclère</h3>Brouillard · 7 °C<br>Visibilité : 40 m<br><small>Demain : brouillard</small></div>
- <div class="box"><h3>Le chiffre du jour</h3><span style="font:700 28px Georgia">0,56</span><br><small>Ce qu’il reste d’un prix après −44 %.</small></div>
- <div class="box"><h3>Horoscope</h3>Aujourd’hui, regardez une lampe sous un autre angle.</div>
+ <div class="box"><h3>Météo à Vauclère</h3>${S.meteo}</div>
+ <div class="box"><h3>Le chiffre du jour</h3><span style="font:700 28px Georgia">${S.chiffre[0]}</span><br><small>${S.chiffre[1]}</small></div>
+ <div class="box"><h3>Horoscope</h3>${S.horo}</div>
  <div class="box pub">UNE FERME RIEN QU’À VOUS.<br>CETTE NUIT.<br>GRATUITEMENT.</div>
  </aside></div></div>`;}
 $('#fc').addEventListener('click',e=>{const b=e.target.closest('[data-art]');if(b){const p=$('#art'+b.dataset.art);p.hidden=!p.hidden;if(!p.hidden)litArticle(+b.dataset.art);}
@@ -598,6 +609,11 @@ function face(id){const gp=faceGlitch(id);if(gp)return gp;const F=CFG.livre.face
    (aux ciseaux, avec des mots décollés, des lignes du ticket, des variables…).
    Quand les égalités de la page sont vraies, elle se fige, et l'article change sur l'ordinateur. */
 const GP=window.PAGES_GLITCH||{},GLF={};
+/* jour de jeu = nuits passées + 1 (« Aller se coucher » ajoute une nuit) ; ?jour=2 dans l'adresse pour tester un jour directement */
+{const q=+new URLSearchParams(location.search).get('jour');if(q>0){JEU.nuit=q-1;sauveJeu();}}
+function jourJ(){return (JEU.nuit||0)+1;}
+const GPj=()=>Object.keys(GP).filter(k=>(GP[k].jour||1)===jourJ());               // pages glitchées du jour courant
+const pageDuJour=i=>GPj().find(k=>GP[k].art===i);
 const ajouts=()=>{const L=JLv();return L.ajouts||(L.ajouts=[]);};          // ordre d'apparition des pages
 const nTot=()=>CFG.livre.n+ajouts().length;                                  // feuillets du livre + feuillets ajoutés
 const GE=()=>JEU.glitchs||(JEU.glitchs={});                                  // pages résolues : {mercerie:{ok,txt,sc}}
@@ -605,9 +621,10 @@ const resolu=k=>!!GE()[k]?.ok;
 function cleGlitch(id){const m=/^(\d+)([rv])$/.exec(id);if(!m)return null;const k=ajouts()[+m[1]-CFG.livre.n];return k&&GP[k]?{k,cote:m[2]}:null;}
 function faceDe(k){const i=ajouts().indexOf(k);return i<0?null:(CFG.livre.n+i)+'r';}
 function faceGlitch(id){const c=cleGlitch(id);if(!c)return null;const cle=c.k+c.cote;if(GLF[cle])return GLF[cle];
- const d=GP[c.k][c.cote==='r'?'recto':'verso']||{},f=faceDef('glitch');f.type=c.cote==='r'?'vide':'lignes';f.glitch=c;
+ const d=GP[c.k][c.cote==='r'?'recto':'verso']||{},f=faceDef('glitch');f.type=d.type||(c.cote==='r'?'vide':'lignes');f.glitch=c;
  const titre=T(d.titre||'',.5,.1,.075,.85);titre.fixe=true;
  f.els=[titre,...(d.els||[]).map(e=>{
+  if(e.enclos)return {id:nid(),k:'enclos',fil:e.fil||100,a:e.a||10,x:e.x,y:e.y,fixe:true};
   if(e.slot){const z=Z(e.x,e.y,e.w||.2,e.h||.075,'','?');z.slot=e.slot;z.ment=!!e.ment;z.rempli=T(String(e.val),0,0,e.fs||.06);return z;}
   const t=T(e.t,e.x,e.y,e.fs||.05,e.w||0);if(!e.libre)t.fixe=true;return t;})];
  return GLF[cle]=f;}
@@ -618,25 +635,27 @@ function valeurPiece(el){let s=String(el?.t??'');if(s.includes('=')){const P=s.s
 function pageVraie(k){const id=faceDe(k),P=GP[k];if(!id||!P)return null;const sc={},txt={};
  for(const z of pageEls(id)){if(z.k!=='zone'||!z.slot)continue;if(!z.rempli)return null;txt[z.slot]=String(z.rempli.t??'');sc[z.slot]=valeurPiece(z.rempli);}
  for(const n in (P.mots||{}))if(!P.mots[n].map(norm).includes(norm(txt[n]||'')))return null;
- for(const eq of P.egal||[]){const [a,b]=eq.split('='),va=evalue(a,sc),vb=evalue(b,sc);if(va===null||vb===null||Math.abs(va-vb)>(P.tol??.001)*Math.max(1,Math.abs(vb)))return null;}
- return {sc,txt};}
+ const vrai=eq=>{const [a,b]=eq.split('='),va=evalue(a,sc),vb=evalue(b,sc);return va!==null&&vb!==null&&Math.abs(va-vb)<=(P.tol??.001)*Math.max(1,Math.abs(vb));};
+ if(!(P.egal||[]).every(vrai))return null;
+ let cas=null;if(P.cas){cas=Object.keys(P.cas).find(c=>P.cas[c].every(vrai));if(!cas)return null;}   // une des façons d'avoir raison
+ return {sc,txt,cas};}
 function verifieGlitchs(){for(const k of ajouts()){if(resolu(k))continue;const r=pageVraie(k);if(r)stabilise(k,r);}}
-function stabilise(k,r){GE()[k]={ok:true,txt:r.txt,sc:r.sc};
+function stabilise(k,r){GE()[k]={ok:true,txt:r.txt,sc:r.sc,cas:r.cas};
  for(const z of pageEls(faceDe(k)))if(z.k==='zone'&&z.slot){z.fige=true;z.ok=true;if(z.rempli)z.rempli.fixe=true;}
  sauveJeu();toast('La page se stabilise… et la réalité suit.');[880,1320,1760,2640].forEach((f,i)=>setTimeout(()=>clic(f),i*110));
  signaleOrdi();
- if(Object.keys(GP).every(resolu))setTimeout(()=>toast('Une nouvelle édition est apparue sur Hélio!…'),2600);}
+ if(jourJ()===1&&GPj().every(resolu))setTimeout(()=>toast('Une nouvelle édition est apparue sur Hélio!…'),2600);}
 /* ---------- aller se coucher : fin de la journée, passage à la nuit ----------
    Le bouton apparaît en bas à droite quand le livre ne glitche plus (toutes les pages ajoutées sont corrigées)
    et que les News ont été lues (tous les articles ouverts, et la nouvelle édition vue après les corrections). */
-const lusArts=()=>JEU.lus||(JEU.lus={});
-function journeeFinie(){const K=Object.keys(GP);if(!K.length||!K.every(resolu))return false;
- return ARTS.every((a,i)=>lusArts()[i])&&!JEU.newsNeuf&&K.every(k=>(JEU.majVues||{})[k]);}
+const lusArts=()=>JEU.lus||(JEU.lus={}),cleLu=i=>jourJ()===1?String(i):jourJ()+':'+i;   // articles ouverts, jour par jour
+function journeeFinie(){const K=GPj();if(!K.length||!K.every(resolu))return false;
+ return ARTS().every((a,i)=>lusArts()[cleLu(i)])&&!JEU.newsNeuf&&K.every(k=>(JEU.majVues||{})[k]);}
 let tDodo=0,dodoVu=false;
 function dodoTick(dt){tDodo+=dt;if(tDodo<.4)return;tDodo=0;
  const ok=journeeFinie(),libre=!modeLivre&&!modeTicket&&!ordiOuvert&&!regieOuverte();
  $('#bDodo').hidden=!(ok&&libre);document.body.classList.toggle('dodo',ok&&libre);
- if(ok&&!dodoVu){dodoVu=true;if(!JEU.dodoAnnonce){JEU.dodoAnnonce=true;sauveJeu();setTimeout(()=>toast('La journée est finie. Tu tombes de sommeil…'),900);}}}
+ if(ok&&!dodoVu){dodoVu=true;if(JEU.dodoAnnonce!==jourJ()){JEU.dodoAnnonce=jourJ();sauveJeu();setTimeout(()=>toast('La journée est finie. Tu tombes de sommeil…'),900);}}}
 function vaDormir(){if(document.body.classList.contains('endort'))return;JEU.nuit=(JEU.nuit||0)+1;sauveJeu();
  document.body.classList.add('endort');$('#bDodo').hidden=true;
  [330,247,196,147].forEach((f,i)=>setTimeout(()=>clic(f),i*420));
@@ -645,7 +664,7 @@ function vaDormir(){if(document.body.classList.contains('endort'))return;JEU.nui
  setTimeout(()=>{location.href='nuit.html?n='+JEU.nuit;},5200);}
 $('#bDodo').addEventListener('click',vaDormir);
 /* le joueur lit un article : sa page s'ajoute au grimoire */
-function litArticle(i){lusArts()[i]=true;sauveJeu();const k=Object.keys(GP).find(k=>GP[k].art===i);if(!k||ajouts().includes(k))return;
+function litArticle(i){lusArts()[cleLu(i)]=true;sauveJeu();const k=pageDuJour(i);if(!k||ajouts().includes(k))return;
  ajouts().push(k);sauveJeu();besoinBuild=true;setTimeout(()=>{toast('Sur le bureau, le grimoire s’agite : une page s’est ajoutée.');froisse();},500);}
 /* dessin du glitch sur la page (bandes décalées, cases qui mentent qui tremblent, pixels parasites) */
 function glitchPage(x,id){const W=PW,H=PH,c=x.canvas,t=performance.now()/1000;seed=(Math.floor(t*9)*7919)%2147483647||1;
@@ -744,9 +763,18 @@ function peintEl(x,el,encre,cx,cy){x.save();x.translate(cx,cy);x.rotate(el.rot||
   if(el.rempli){if(el.ok){x.shadowColor='#ffd36b';x.shadowBlur=16;}peintEl(x,el.rempli,encre,0,0);x.shadowBlur=0;}
   else if(el.indice){x.globalAlpha=.4;x.font=`italic ${h*.5}px "IM Fell English",serif`;x.fillText(el.indice,0,0);x.globalAlpha=1;}
   if(auteur()){x.font='600 12px Inter,sans-serif';x.fillStyle='#a83a2e';x.fillText(el.accepte||'accepte tout',0,h/2+10,PW*.9);}}
+ else if(el.k==='enclos'){const k=ENC_K,a=el.a,b=el.fil/2-a,w=a*k,h=b*k,s=a*b;
+  x.fillStyle='rgba(47,125,50,.16)';x.fillRect(-w/2,-h/2,w,h);x.strokeStyle=encre;x.lineWidth=2.5;x.setLineDash([7,4]);x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([]);
+  x.fillStyle=encre;for(const [px,py] of [[-w/2,-h/2],[w/2,-h/2],[-w/2,h/2],[w/2,h/2]]){x.fillRect(px-3,py-3,6,6);}
+  x.fillStyle='#b5400f';x.beginPath();x.arc(w/2,0,9,0,7);x.fill();   // poignée
+  x.font=`italic ${PW*.05}px "IM Fell English",Georgia,serif`;x.fillStyle=encre;x.fillText(fmt(a)+' m',0,-h/2-14);x.save();x.translate(-w/2-16,0);x.rotate(-Math.PI/2);x.fillText(fmt(b)+' m',0,0);x.restore();
+  x.font=`${PW*.055}px "IM Fell English",Georgia,serif`;x.fillText(`${fmt(a)} × ${fmt(b)} = ${fmt(s)} m²`,0,ENC_MAX*k/2+30);
+  x.font=`italic ${PW*.04}px "IM Fell English",Georgia,serif`;x.globalAlpha=.7;x.fillText(`grillage : ${fmt(2*a+2*b)} m`,0,ENC_MAX*k/2+56);x.globalAlpha=1;
+  B.hw=ENC_MAX*k/2+20;B.hh=ENC_MAX*k/2+20;}
  else if(el.k==='vars'){x.font=`${fs}px "IM Fell English",Georgia,serif`;const V=varsDef();B.lignes=V.map((v,i)=>{const y=(i-(V.length-1)/2)*fs*1.4,val=valVar(v.nom);x.fillText(`${v.nom} = ${val===undefined?'?':fmt(val)}${v.label?'  ('+v.label+')':''}`,0,y,PW*.9);return [v.nom,y];});B.hw=PW*.42;B.hh=Math.max(1,V.length)*fs*.7+4;B.fs=fs;}
  if(auteur()&&elSel===el){x.save();x.strokeStyle='#1e6fd9';x.lineWidth=2.5;x.setLineDash([]);x.shadowBlur=0;x.strokeRect(-B.hw-6,-B.hh-6,B.hw*2+12,B.hh*2+12);x.restore();}
  BOX.set(el,B);x.restore();}
+const ENC_K=5.2,ENC_MAX=49;   // enclos du brouillon : pixels par mètre, côté le plus long
 const CONTENU={
  lignes:(x)=>{x.lineWidth=1.5;x.globalAlpha*=.35;for(let l=0;l<6;l++){let px=-150;while(px<140){const lw=12+rnd()*34;x.beginPath();x.moveTo(px,150+l*18);x.lineTo(px+lw,150+l*18+rnd()*2-1);x.stroke();px+=lw+9;}}},
  glyphe:(x)=>{x.lineWidth=5;x.beginPath();x.arc(0,0,115,0,7);x.stroke();x.beginPath();for(let i=0;i<3;i++){const a=-Math.PI/2+i*2.094;x.lineTo(Math.cos(a)*115,Math.sin(a)*115);}x.closePath();x.stroke();
@@ -952,9 +980,11 @@ function livreDown(e){const h=hitPage(e),g={mode:'livre',x:e.clientX,y:e.clientY
  if(auteur()){faceSel=h.face;elSel=g.r?(g.r.zone||g.r.el):null;g.auteur=!!elSel;rendAtelier();for(const id in TEXF)drawFace(id);}
  return g;}
 function livreMove(g,e){if(!g.bouge)return;
- if(!g.type){g.type=g.cis?'rien':g.auteur?'place':auteur()?'rien':(!g.h||g.coin||(!g.r&&!ciseauxOn))?(modeLivre?'tourne':'rien'):g.r?(decolle(g,e)?'tenu':'rien'):'coupe';
+ if(!g.type){g.type=g.cis?'rien':g.auteur?'place':auteur()?'rien':(!g.h||g.coin||(!g.r&&!ciseauxOn))?(modeLivre?'tourne':'rien'):g.r?(g.r.el.k==='enclos'?'enclos':decolle(g,e)?'tenu':'rien'):'coupe';
   if(g.type==='coupe')coupeVue=modeCoupe==='libre'?{face:g.h.face,mode:'libre',pts:[[g.h.px,g.h.py]]}:{face:g.h.face,mode:'rect',x0:g.h.px,y0:g.h.py,x1:g.h.px,y1:g.h.py};}
  if(g.type==='tourne')pageMove(g,e);
+ else if(g.type==='enclos'){const h=hitPage(e),el=g.r.el;if(h&&h.face===g.r.face){const [lx]=local(el,h.px,h.py),a=Math.round(THREE.MathUtils.clamp(2*Math.abs(lx)/ENC_K,1,ENC_MAX));
+  if(a!==el.a){el.a=a;clic(600+a*12);drawFace(g.r.face);clearTimeout(tJ);tJ=setTimeout(sauveJeu,300);}}}
  else if(g.type==='place'){const h=hitPage(e);if(h&&h.face===faceSel){elSel.x=+(h.px/PW).toFixed(3);elSel.y=+(h.py/PH).toFixed(3);drawFace(faceSel);}}
  else if(g.type==='coupe'){const h=hitPage(e);if(h&&h.face===coupeVue.face){if(coupeVue.mode==='libre'){const l=coupeVue.pts[coupeVue.pts.length-1];if(Math.hypot(h.px-l[0],h.py-l[1])>3)coupeVue.pts.push([h.px,h.py]);}else{coupeVue.x1=h.px;coupeVue.y1=h.py;}drawFace(coupeVue.face);}}}
 function livreUp(g){if(g.cis&&!g.bouge){basculeCiseaux();return;}if(g.type==='tenu')return;if(g.type==='tourne'){pageUp();return;}
@@ -1006,6 +1036,8 @@ addEventListener('pointerup',e=>{if(hold){const h=hold;hold=null;lacheFantome();
 addEventListener('pointercancel',()=>{if(hold){remet(hold);hold=null;lacheFantome();majTout();}invPd=null;});
 $('#invL').addEventListener('pointerdown',e=>{const it=e.target.closest('[data-inv]');if(it)invPd={id:it.dataset.inv,x:e.clientX,y:e.clientY};});
 function rendInv(){const L=JLv();$('#invL').innerHTML=L.inv.length?L.inv.map(el=>`<div class="it" data-inv="${el.id}">${el.k==='img'?`<img src="${esc(image(el.src)?.src||'')}" alt="">`:esc(el.k==='sym'?el.t+(valVar(el.t)!==undefined?' = '+fmt(valVar(el.t)):''):el.t)}</div>`).join(''):'<span class="vide">Glisse ici un mot ou un morceau décollé.</span>';}
+/* pour déboguer depuis la console : MODELE.verifie(), MODELE.jeu() */
+window.MODELE={jeu:()=>JEU,page:id=>{texFace(id);drawFace(id);return TEXF[id].userData.c.toDataURL();},verifie:()=>{verifieGlitchs();return JEU.glitchs;}};
 function majTout(){verifieGlitchs();for(const id in TEXF)drawFace(id);rendInv();clearTimeout(tJ);tJ=setTimeout(sauveJeu,300);}
 /* texte d'un morceau découpé : on lit ce qu'il contient comme sur la page, ligne par ligne puis de gauche à droite
    (deux morceaux sont sur la même ligne si leurs hauteurs diffèrent de moins de 14 pixels) */

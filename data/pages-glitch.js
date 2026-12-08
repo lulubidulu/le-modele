@@ -17,6 +17,13 @@
      Les signes −, % et € écrits dans la case sont ignorés : la case vaut un nombre positif.
    - mots : pour une case de mots, les réponses acceptées (accents et majuscules ignorés).
    - tol : écart toléré sur les égalités.
+   - cas : plusieurs façons d'avoir raison (toute solution qui a un sens mathématique est acceptée).
+     La page est vraie si les égalités de egal sont vraies ET celles d'au moins un des cas.
+     apres peut alors dépendre du cas trouvé : apres:{ nomDuCas:{t,x}, … } (cas sans entrée → apres.t / apres.x).
+   - jour : jour où l'article paraît dans les News (1 si absent).
+   Éléments en plus :
+   - { enclos:true, fil:100, a:10, x, y }  enclos qu'on déforme au doigt (voie lente : on tâtonne et on voit la surface).
+   - verso:{ type:'vide', … }            fond de la page (vide, lignes…).
    Article corrigé : {nom} est remplacé par ce que contient la case ({nom:2} : avec 2 chiffres après la virgule) ; <s>barré</s>, <mark>surligné</mark>. */
 window.PAGES_GLITCH={
  mercerie:{
@@ -54,5 +61,35 @@ window.PAGES_GLITCH={
   apres:{
    t:'Sondage : {pct} % <s>des habitants</s> <mark>des {qui}</mark> favorables au parking du quai',
    x:'La mairie le reconnaît : les 50 personnes interrogées sortaient toutes du club des commerçants du quai. <mark>L’avis de la ville reste inconnu.</mark>'}
+ },
+ /* Jour 2 : optimisation sous contrainte. Secret (non signalé) : le quai sert de 4e côté, le grillage n'en fait que 3. */
+ jardin:{
+  jour:2, art:1,
+  recto:{titre:'Le jardin du quai', els:[
+   {t:'Mairie de Vauclère · espaces verts',x:.5,y:.19,fs:.042,w:.8},
+   {t:'Grillage posé : 100 m',x:.5,y:.3},
+   {t:'Côtés :',x:.17,y:.41},{slot:'a',val:'10',x:.38,y:.41,w:.17},{t:'×',x:.53,y:.41},{slot:'b',val:'40',x:.69,y:.41,w:.17},{t:'m',x:.86,y:.41},
+   {t:'Surface :',x:.27,y:.52},{slot:'s',val:'400',x:.6,y:.52,ment:true},{t:'m²',x:.82,y:.52},
+   {t:'Avec ce grillage, impossible de faire plus grand.',x:.5,y:.65,w:.8},
+   {t:'Ce que la ville croit, le Modèle le devient.',x:.5,y:.85,fs:.04,w:.8}
+  ]},
+  verso:{titre:'Brouillon', type:'vide', els:[
+   {enclos:true,fil:100,a:10,x:.5,y:.5},
+   {t:'Tire sur l’enclos.',x:.5,y:.9,fs:.04}
+  ]},
+  egal:['s = a*b'],
+  cas:{
+   carre:['2*a + 2*b = 100','s = 625'],
+   mur:['a + 2*b = 100','s = 1250'],
+   mur2:['2*a + b = 100','s = 1250']
+  },
+  tol:.001,
+  apres:{
+   t:'Jardin du quai : la mairie pouvait faire <s>400 m²</s> <mark>{s} m²</mark>',
+   x:'Avec les mêmes 100 m de grillage, un carré de {a} m sur {b} m donne {s} m². L’adjoint aux espaces verts promet de déplacer les piquets. Au matin, les jardiniers ont trouvé le grillage déjà replanté.',
+   mur:{t:'Jardin du quai : <s>400 m²</s> <mark>{s} m²</mark>, adossé au vieux mur',
+    x:'Le quai n’a pas besoin de grillage : en le prenant comme quatrième côté, les 100 m suffisent pour {a} m sur {b} m, soit {s} m². Personne à la mairie n’y avait pensé. Au matin, le jardin touchait le mur des Tanneurs, et personne ne l’avait vu bouger.'},
+   mur2:'mur'
+  }
  }
 };
