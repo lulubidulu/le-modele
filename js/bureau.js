@@ -997,14 +997,15 @@ for(const id in CFG.livre.faces)if(CFG.livre.faces[id].type==='image')imgGet(id)
 
 addEventListener('resize',()=>{if(ordiOuvert)tailleFond();});
 /* ordinateur : glTF texte (JSON) remis en GLB en mémoire, pour que le chargeur n'ait rien à télécharger */
-fetch('models/ordinateur.gltf.json').then(r=>r.json()).then(j=>{
+const ordiPret=fetch('models/ordinateur.gltf.json').then(r=>r.json()).then(j=>new Promise(ok=>{
  const bin=Uint8Array.from(atob(j.buffers[0].uri.split(',')[1]),c=>c.charCodeAt(0));delete j.buffers[0].uri;
  const js=new TextEncoder().encode(JSON.stringify(j)),pj=(4-js.length%4)%4,pb=(4-bin.length%4)%4,lj=js.length+pj,lb=bin.length+pb;
  const out=new Uint8Array(12+8+lj+8+lb),dv=new DataView(out.buffer);
  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,out.length,true);
  dv.setUint32(12,lj,true);dv.setUint32(16,0x4E4F534A,true);out.set(js,20);out.fill(32,20+js.length,20+lj);
  dv.setUint32(20+lj,lb,true);dv.setUint32(24+lj,0x004E4942,true);out.set(bin,28+lj);
- new GLTFLoader().parse(out.buffer,'',g=>{modeleOrdi=g.scene;besoinBuild=true;},e=>console.warn('ordinateur non chargé, ordinateur en boîtes',e));
-}).catch(e=>console.warn('ordinateur non chargé, ordinateur en boîtes',e));
-lcd('0');appliqueJoueur();build();taille();boucle();verifieWon(true);
+ new GLTFLoader().parse(out.buffer,'',g=>{modeleOrdi=g.scene;ok();},e=>{console.warn('ordinateur non chargé, ordinateur en boîtes',e);ok();});
+})).catch(e=>console.warn('ordinateur non chargé, ordinateur en boîtes',e));
+// on attend le modèle avant le premier dessin (sinon l'ordinateur en boîtes apparaît une fraction de seconde) ; au bout de 6 s, on démarre quand même
+Promise.race([ordiPret,new Promise(ok=>setTimeout(ok,6000))]).then(()=>{lcd('0');appliqueJoueur();build();taille();boucle();verifieWon(true);});
 if(document.fonts)document.fonts.ready.then(()=>{lcd(expr||'0');for(const k in toucheT)delete toucheT[k];besoinBuild=true;for(const id in BG)dessineBg(id);for(const id in TEXF)drawFace(id);});
