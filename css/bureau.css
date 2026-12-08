@@ -218,3 +218,14 @@ textarea{width:100%;min-height:200px;background:#120f0d;color:var(--ink);border:
 .alt-lien select,.alt-o select{font:14px Inter;padding:6px;border-radius:8px;border:1px solid var(--line);background:#120f0d;color:var(--ink);min-width:0}
 .alt-lien button{grid-column:3;grid-row:1;padding:0 10px;font:18px Inter;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink)}
 #altTxt{width:100%;height:160px;font:12px monospace;background:#120f0d;color:var(--ink);border:1px solid var(--line);border-radius:8px}
+
+/* pages du grimoire corrigées : l'icône News clignote, l'article montre ce qui a changé */
+.ic.neuf .orbe{animation:icNeuf .9s steps(2) infinite}
+@keyframes icNeuf{50%{box-shadow:0 0 0 4px #ffd36b,0 0 22px #ffd36b}}
+.art.maj .badge{display:inline-block;margin-left:6px;background:#a83a2e;color:#fff;font:700 11px Tahoma,sans-serif;padding:1px 6px;border-radius:3px;letter-spacing:.05em}
+.art.maj s{color:#a83a2e;opacity:.75}
+.art.maj mark{background:#ffe14a;color:inherit;padding:0 2px}
+.art.maj.neuf mark{animation:majNeuf 2.4s ease-out}
+.art.maj.neuf{animation:majFond 2.4s ease-out}
+@keyframes majNeuf{0%{background:#7ee35a;box-shadow:0 0 0 4px #7ee35a}100%{background:#ffe14a;box-shadow:none}}
+@keyframes majFond{0%{background:#fff8c8}100%{background:transparent}}

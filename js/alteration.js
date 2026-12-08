@@ -129,9 +129,11 @@ export function creeAlterations(THREE,R,scene,cam,DATA){
 
  /* ---------- valeurs ---------- */
  const cible={},cur={};let temps=0,lecteurs={},tLit=0;
+ const extra={}; // ajouts du jeu en direct (ALT.pousse), en plus de la base et des liens
  function calcule(){const G=E.reglages,k=G.actif?G.force:0;
   for(const id in E.objets){const o=E.objets[id],c=cible[id]||(cible[id]={});
    VARS.forEach(v=>c[v]=o[v]);
+   const ex=extra[id];if(ex)VARS.forEach(v=>c[v]+=ex[v]||0);
    for(const l of o.liens){const fn=compile(l.f);if(!fn||!(l.v in c))continue;let y;try{y=fn(+E.sources[l.src]||0,temps);}catch(e){y=NaN;}if(isFinite(y))c[l.v]+=y;}
    VARS.forEach(v=>c[v]=Math.min(1,Math.max(0,Math.min(1,Math.max(0,c[v]))*k)));}}
  function lisse(dt){const L=E.reglages.lissage,a=L>0?1-Math.exp(-dt/L):1;
@@ -255,6 +257,7 @@ export function creeAlterations(THREE,R,scene,cam,DATA){
   rendu,regieHTML,brancheRegie,
   lecteurs(o){lecteurs=o;},
   source(k,v){E.sources[k]=v;sauve();},           // ex. ALT.source('mensonges', 3) quand le joueur publie un mensonge
-  valeur(id,v){return cur[id]?cur[id][v]:0;}
+  valeur(id,v){return cur[id]?cur[id][v]:0;},
+  pousse(id,v,val){(extra[id]||(extra[id]={}))[v]=val;}   // ex. ALT.pousse('grim','datamosh',.3) : s'ajoute tant qu'on ne le remet pas à 0
  };
 }

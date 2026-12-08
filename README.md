@@ -5,7 +5,7 @@ Serious game de sciences et de maths (three.js, HTML).
 - `index.html` : la page du bureau (mode jour).
 - `css/` : les styles.
 - `js/` : le code (`bureau.js` : scène 3D, calculatrice, grimoire, ordinateur, FdB ; `alteration.js` : datamosh, fonte et symboles objet par objet).
-- `data/` : les textes du jeu, modifiables sans toucher au code (`fdb.js` : contacts, photos, messages de FdB ; `alterations.js` : altérations de chaque objet et leurs liens avec les données du jeu, réglables dans la régie, onglet « Altérations »).
+- `data/` : les textes du jeu, modifiables sans toucher au code (`fdb.js` : contacts, photos, messages de FdB ; `alterations.js` : altérations de chaque objet et leurs liens avec les données du jeu, réglables dans la régie, onglet « Altérations » ; `pages-glitch.js` : pages glitchées du grimoire, qui apparaissent quand on lit un article des News et se figent quand elles deviennent vraies).
 - `images/` : photos, avatars, textures.
 
 Pour jouer en local, ouvrir le dossier avec un petit serveur web (les modules JS ne marchent pas en `file://`).
